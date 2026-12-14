@@ -144,6 +144,7 @@ def bill_form(request,pk=None):
     category = item.category if pk else get_object_or_404(Category,pk=request.GET.get("category"),active=True)
     before = snapshot(item) if pk else {}
     if pk and request.POST.get("archive"):
+        require(admin(user) or user.archive_bills)
         item.archived = not item.archived
         item.save()
         audit(user,item,"Archived" if item.archived else "Restored",before=before)

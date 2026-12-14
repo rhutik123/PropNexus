@@ -3,7 +3,7 @@
 <div class="columns"><section class="panel"><span class="pill">{{ item.state }}</span>
 {% if item.deadline %}<div class="urgent">{% if item.state == 'On hold' %}Hold expires{% else %}Review due{% endif %} {{ item.deadline }} · {{ item.deadline|timeuntil }} left</div>{% endif %}
 <p>{{ item.creator }} · {{ item.created }}</p>{% if item.submitted %}<p>Submitted {{ item.submitted }}</p>{% endif %}<p>{{ item.reason }}</p>
-{% if item.state == "On hold" and write_sales %}<form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<div class="row"><button name="action" value="save">Save draft</button><button class="primary" name="action" value="submit">Submit for approval</button></div></form>
+{% if item.state == "On hold" and is_admin or item.state == "On hold" and write_sales and user.submit_bookings %}<form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<div class="row"><button name="action" value="save">Save draft</button><button class="primary" name="action" value="submit">Submit for approval</button></div></form>
 {% else %}{% if pricing %}<h2>₹{{ item.price }}</h2>{% endif %}<p>{{ item.terms }}</p>{% endif %}
 {% if is_admin and item.state == 'Pending approval' %}<form method="post" data-confirm="Book {{ item.flat.number }} for {{ item.lead.customer.name }}?">{% csrf_token %}<button class="primary" name="action" value="approve">Approve booking</button></form>{% endif %}
 {% if write_sales %}<form method="post" class="row" data-confirm="Confirm this change to the reservation?">{% csrf_token %}

@@ -8,7 +8,8 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PRODUCTION = os.getenv("CRM_PRODUCTION") == "1"
-DEBUG = not PRODUCTION
+DEBUG = not PRODUCTION and os.getenv("CRM_DEBUG") == "1"
+WHITENOISE_USE_FINDERS = not PRODUCTION
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     if PRODUCTION:

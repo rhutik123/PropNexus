@@ -63,6 +63,7 @@ def lead_list(request):
 def lead_form(request, pk=None):
     u = request.user
     editable(u)
+    require(pk or admin(u) or u.create_leads)
     item = get_object_or_404(leads(u),pk=pk) if pk else Lead(owner=u)
     before = snapshot(item) if pk else {}
     accessible = Customer.objects.filter(lead__in=leads(u)).distinct()
@@ -89,6 +90,7 @@ def lead_form(request, pk=None):
     return page(request,"form",title="Edit enquiry" if pk else "New enquiry",form=form,contact=contact,subtitle=customer)
 
 def lead_detail(request, pk):
+    expire_due()
     item = get_object_or_404(leads(request.user),pk=pk)
     return page(request,"lead",item=item,related=leads(request.user).filter(customer=item.customer),
                 activities=item.activity_set.order_by("-created"),records=item.booking_set.order_by("-created"))
@@ -178,6 +180,7 @@ def flat_detail(request,pk):
             audit(u,obj,obj.status,reason,old)
         return redirect("flat",pk)
     return page(request,"flat",item=obj,leads=leads(u).filter(site=obj.site),
+                expiry=timezone.now()+timedelta(hours=obj.site.project.hold_hours),
                 current=obj.booking_set.filter(state__in=Booking.LIVE).first(),
                 records=bookings(u).filter(flat=obj),events=history(obj))
 

@@ -18,3 +18,6 @@ Stored originals separately from optional OCR. Implemented attendance capture an
 
 ## Connect Django and HTMX workspaces with compiled Tailwind assets
 Dashboards, reports, camera capture and workflow screens integrated. Twelve authenticated pages responded HTTP 200. Deployment settings check, pip check and direct dependency audit passed. Full flow testing next.
+
+## Verify core flows and add local backup and restore
+Eight Django tests passed. Chrome validated admin sign-in, project/site/tower/floor creation, inventory, enquiry, reservation, approval and employee creation on a disposable instance. Checked nine pages at 375px. Tested portable backup restore in fresh SQLite. Added local launcher, daily backups, per-minute expiry and granular access flags. Debug mode defaults off.

@@ -65,6 +65,15 @@ def navigation(request):
                 export_allowed=admin(u) or u.export,can_extend=admin(u) or u.manage_holds)
 
 class AccessMiddleware:
+    def process_exception(self,request,exception):
+        from django.shortcuts import render
+        from django.http import HttpResponseBadRequest
+        if isinstance(exception,ValidationError):
+            return render(request,"invalid.html",{"errors":exception.messages},status=400)
+        if isinstance(exception,(ValueError,OverflowError)):
+            return HttpResponseBadRequest("Invalid number, date or record ID.")
+        return None
+
     def __init__(self, get_response):
         self.get_response = get_response
 

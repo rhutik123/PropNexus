@@ -48,7 +48,7 @@ class StaffAdmin(LoggedAdmin,UserAdmin):
     list_display = ("username","email","is_active","sales","accounts","attendance","is_superuser")
     access = ("Workspace access", {"fields": ("is_superuser","is_active","change_password","sales","accounts",
         "attendance","projects","sites","team_access","edit_sales","see_prices","manage_holds","see_loans",
-        "edit_bills","company_bills","export")})
+        "create_leads","reserve_flats","submit_bookings","edit_bills","archive_bills","company_bills","export")})
     fieldsets = (UserAdmin.fieldsets[0],UserAdmin.fieldsets[1],access)
     add_fieldsets = UserAdmin.add_fieldsets + (("Profile",{"fields":("first_name","last_name","email")}),access)
     filter_horizontal = ("projects","sites")

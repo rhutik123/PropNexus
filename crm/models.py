@@ -83,6 +83,10 @@ class Employee(AbstractUser):
     sites = models.ManyToManyField(Site, blank=True, help_text="Additional individual sites")
     team_access = models.BooleanField(default=False)
     edit_sales = models.BooleanField(default=True)
+    create_leads = models.BooleanField(default=True)
+    reserve_flats = models.BooleanField(default=True)
+    submit_bookings = models.BooleanField(default=True)
+    archive_bills = models.BooleanField(default=False)
     see_prices = models.BooleanField(default=True)
     manage_holds = models.BooleanField(default=False)
     see_loans = models.BooleanField(default=False)
@@ -271,7 +275,7 @@ class Payroll(models.Model):
         unique_together = ("employee", "month")
 
 class Category(Named):
-    fields = models.JSONField(default=dict, blank=True, help_text='Example {"Vendor":"text","Units":"number","Invoice date":"date","Amount":"currency","Paid leave":"boolean","Type":["A","B"]}')
+    fields = models.JSONField(default=dict, blank=True, help_text='Example {"Vendor":"text","Units":"number","Invoice date":"date","Amount":"currency","Verified":"boolean","Type":["A","B"]}')
 
     def clean(self):
         if not isinstance(self.fields, dict):

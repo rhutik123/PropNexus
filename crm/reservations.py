@@ -49,7 +49,7 @@ def expire_due():
 
 @transaction.atomic
 def hold(user, lead_id, flat_id):
-    require(admin(user) or user.edit_sales)
+    require(admin(user) or (user.edit_sales and user.reserve_flats))
     lead = get_object_or_404(leads(user),pk=lead_id)
     flat = get_object_or_404(flats(user).select_for_update(of=("self",)),pk=flat_id)
     expire_locked(flat)
@@ -78,6 +78,7 @@ def transition(user, pk, action, reason="", price=None, terms=""):
     if action in ("reject","extend","cancel","sold","release","withdraw") and not reason:
         raise ValidationError("Enter a reason.")
     if record.state=="On hold" and action in ("save","submit"):
+        require(admin(user) or user.submit_bookings)
         if price is not None:
             require(admin(user) or user.see_prices)
             record.price = price
