@@ -21,3 +21,6 @@ Dashboards, reports, camera capture and workflow screens integrated. Twelve auth
 
 ## Verify core flows and add local backup and restore
 Eight Django tests passed. Chrome validated admin sign-in, project/site/tower/floor creation, inventory, enquiry, reservation, approval and employee creation on a disposable instance. Checked nine pages at 375px. Tested portable backup restore in fresh SQLite. Added local launcher, daily backups, per-minute expiry and granular access flags. Debug mode defaults off.
+
+## Complete cross-project reporting, review queues and reservation safeguards
+Saved filters, role-specific admin metrics, customer activity across permitted sites, loan history, countdown and bulk attendance decisions. 13 tests on SQLite including two concurrent reservation attempts. Tested OCR with generated invoice text. Verified PostgreSQL 18 migration and restore with the earlier 12-test suite.

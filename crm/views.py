@@ -5,35 +5,88 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
-from django.shortcuts import render,redirect,get_object_or_404
+from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .forms import ActivityForm, CustomerForm, Draft, FlatForm, LeadForm, LoanForm
-from .models import Activity, Audit, Booking, Customer, Flat, Floor, Lead, Loan, Project, Stage
+from .models import (
+    Activity,
+    Audit,
+    Booking,
+    Customer,
+    Flat,
+    Floor,
+    Lead,
+    Loan,
+    Project,
+    Stage,
+    SavedView,
+    Day,
+    Payroll,
+)
 from .reservations import expire_due, hold, transition
-from .security import admin,audit,bookings,flats,leads,require,sites,snapshot
+from .security import (
+    admin,
+    audit,
+    bookings,
+    flats,
+    leads,
+    require,
+    sites,
+    snapshot,
+    bills,
+)
+
+
+@require_POST
+def save_view(request, module):
+    from django.http import QueryDict
+    from django.urls import reverse
+
+    require(module in ("leads", "inventory", "bookings", "bills"))
+    saved = SavedView.objects.filter(employee=request.user, module=module)
+    if request.POST.get("remove"):
+        get_object_or_404(saved, pk=request.POST["remove"]).delete()
+    else:
+        query = QueryDict(request.POST.get("query", "")).urlencode()
+        name = request.POST.get("name", "").strip()
+        if not name or len(name) > 64 or len(query) > 2000:
+            raise ValidationError("Enter a short name and use fewer filters.")
+        SavedView.objects.update_or_create(
+            employee=request.user, module=module, name=name, defaults={"query": query}
+        )
+        return redirect(reverse(module) + "?" + query)
+    return redirect(module)
+
 
 def page(request, template, **context):
-    return render(request,template+".html",context)
+    return render(request, template + ".html", context)
+
 
 def editable(user):
     require(admin(user) or (user.sales and user.edit_sales))
 
+
 def history(obj):
-    return Audit.objects.filter(entity=obj._meta.model_name,record=str(obj.pk)).select_related("actor")
+    return Audit.objects.filter(
+        entity=obj._meta.model_name, record=str(obj.pk)
+    ).select_related("actor")
+
 
 def home(request):
     u = request.user
     if not (admin(u) or u.sales):
-        return redirect("bills" if u.accounts else "attendance" if u.attendance else "password")
+        return redirect(
+            "bills" if u.accounts else "attendance" if u.attendance else "password"
+        )
     expire_due()
     projects = Project.objects.filter(site__in=sites(u)).distinct()
     records = bookings(u)
     enquiries = leads(u)
     inventory = flats(u)
-    chosen = request.GET.get("project","")
+    chosen = request.GET.get("project", "")
     if chosen:
-        project = get_object_or_404(projects,code=chosen)
+        project = get_object_or_404(projects, code=chosen)
         records = records.filter(lead__site__project=project)
         enquiries = enquiries.filter(site__project=project)
         inventory = inventory.filter(floor__tower__site__project=project)
@@ -42,36 +95,87 @@ def home(request):
     today = pending.filter(deadline__date=timezone.localdate())
     holds = records.filter(state="On hold").order_by("deadline")
     if not admin(u):
-        holds = holds.filter(deadline__lte=now+timedelta(days=1))
-    due = Activity.objects.filter(lead__in=enquiries,status__in=["Scheduled","Postponed","Missed"]).select_related("lead__customer").order_by("due")
-    return page(request,"dashboard",projects=projects,chosen=chosen,pending=pending,today=today,holds=holds,
-                due=due,new=enquiries.filter(stage__name="New lead"),now=now,available=inventory.filter(status="Available").count(),
-                reviews=today if request.GET.get("today") else pending)
+        holds = holds.filter(deadline__lte=now + timedelta(days=1))
+    summary = {}
+    if admin(u):
+        doc_rows = bills(u).filter(archived=False)
+        if chosen:
+            doc_rows = doc_rows.filter(project=project)
+        summary = dict(
+            project_total=projects.filter(active=True).count(),
+            recent=doc_rows.order_by("-created")[:4],
+            pending_days=Day.objects.filter(
+                date=timezone.localdate(), reviewer=None
+            ).count(),
+            open_payroll=Payroll.objects.filter(final=False).count(),
+        )
+    due = (
+        Activity.objects.filter(
+            lead__in=enquiries, status__in=["Scheduled", "Postponed", "Missed"]
+        )
+        .select_related("lead__customer")
+        .order_by("due")
+    )
+    return page(
+        request,
+        "dashboard",
+        projects=projects,
+        chosen=chosen,
+        pending=pending,
+        today=today,
+        holds=holds,
+        due=due,
+        new=enquiries.filter(stage__name="New lead"),
+        now=now,
+        available=inventory.filter(status="Available").count(),
+        reviews=today if request.GET.get("today") else pending,
+        **summary,
+    )
+
 
 def lead_list(request):
     qs = leads(request.user)
-    query = request.GET.get("q","").strip()
+    query = request.GET.get("q", "").strip()
     if query:
-        qs = qs.filter(Q(customer__name__icontains=query)|Q(customer__mobile__icontains=query)|Q(customer__email__icontains=query))
-    for field,key in (("site__project__code","project"),("stage__name","stage"),("owner__username","owner")):
+        qs = qs.filter(
+            Q(customer__name__icontains=query)
+            | Q(customer__mobile__icontains=query)
+            | Q(customer__email__icontains=query)
+        )
+    for field, key in (
+        ("site__project__code", "project"),
+        ("stage__name", "stage"),
+        ("owner__username", "owner"),
+    ):
         if request.GET.get(key):
-            qs = qs.filter(**{field:request.GET[key]})
-    return page(request,"leads",rows=qs.order_by("-pk"),stages=Stage.objects.all(),
-                projects=Project.objects.filter(site__in=sites(request.user)).distinct())
+            qs = qs.filter(**{field: request.GET[key]})
+    return page(
+        request,
+        "leads",
+        rows=qs.order_by("-pk"),
+        stages=Stage.objects.all(),
+        projects=Project.objects.filter(site__in=sites(request.user)).distinct(),
+    )
+
 
 @transaction.atomic
 def lead_form(request, pk=None):
     u = request.user
     editable(u)
     require(pk or admin(u) or u.create_leads)
-    item = get_object_or_404(leads(u),pk=pk) if pk else Lead(owner=u)
+    item = get_object_or_404(leads(u), pk=pk) if pk else Lead(owner=u)
     before = snapshot(item) if pk else {}
     accessible = Customer.objects.filter(lead__in=leads(u)).distinct()
     customer = item.customer if pk else None
     if not pk and request.GET.get("customer"):
-        customer = get_object_or_404(accessible,pk=request.GET["customer"])
+        customer = get_object_or_404(accessible, pk=request.GET["customer"])
     contact = CustomerForm(request.POST or None) if not customer else None
-    form = LeadForm(u,request.POST or None,instance=item,initial={} if pk else {"owner":u,"stage":Stage.objects.first()})
+    form = LeadForm(
+        u,
+        request.POST or None,
+        instance=item,
+        initial={} if pk else {"owner": u, "stage": Stage.objects.first()},
+    )
     if form.is_valid() and (not contact or contact.is_valid()):
         if contact:
             data = contact.cleaned_data
@@ -80,47 +184,84 @@ def lead_form(request, pk=None):
                 match |= Q(email__iexact=data["email"])
             duplicates = accessible.filter(match)
             if duplicates.exists() and not request.POST.get("distinct"):
-                return page(request,"form",form=form,contact=contact,duplicates=duplicates,title="Possible duplicate")
+                return page(
+                    request,
+                    "form",
+                    form=form,
+                    contact=contact,
+                    duplicates=duplicates,
+                    title="Possible duplicate",
+                )
             customer = contact.save()
-            audit(u,customer,"Created")
+            audit(u, customer, "Created")
         item.customer = customer
         form.save()
-        audit(u,item,"Updated" if pk else "Created",before=before)
-        return redirect("lead",item.pk)
-    return page(request,"form",title="Edit enquiry" if pk else "New enquiry",form=form,contact=contact,subtitle=customer)
+        audit(u, item, "Updated" if pk else "Created", before=before)
+        return redirect("lead", item.pk)
+    return page(
+        request,
+        "form",
+        title="Edit enquiry" if pk else "New enquiry",
+        form=form,
+        contact=contact,
+        subtitle=customer,
+    )
+
 
 def lead_detail(request, pk):
     expire_due()
-    item = get_object_or_404(leads(request.user),pk=pk)
-    return page(request,"lead",item=item,related=leads(request.user).filter(customer=item.customer),
-                activities=item.activity_set.order_by("-created"),records=item.booking_set.order_by("-created"))
+    item = get_object_or_404(leads(request.user), pk=pk)
+    related = leads(request.user).filter(customer=item.customer)
+    return page(
+        request,
+        "lead",
+        item=item,
+        related=related,
+        activities=Activity.objects.filter(lead__in=related)
+        .select_related("lead__site", "author")
+        .order_by("-created"),
+        records=bookings(request.user).filter(lead__in=related).order_by("-created"),
+    )
+
 
 @transaction.atomic
-def edit_related(request,pk,kind,child=None):
+def edit_related(request, pk, kind, child=None):
     user = request.user
     editable(user)
-    if kind=="loan":
+    if kind == "loan":
         require(admin(user) or user.see_loans)
-        parent = get_object_or_404(bookings(user),pk=pk)
-        obj = get_object_or_404(parent.loan_set,pk=child) if child else Loan(booking=parent)
+        parent = get_object_or_404(bookings(user), pk=pk)
+        obj = (
+            get_object_or_404(parent.loan_set, pk=child)
+            if child
+            else Loan(booking=parent)
+        )
         cls = LoanForm
         target = "booking"
     else:
-        parent = get_object_or_404(leads(user),pk=pk)
+        parent = get_object_or_404(leads(user), pk=pk)
         target = "lead"
-        if kind=="contact":
-            require(admin(user) or not parent.customer.lead_set.exclude(pk__in=leads(user)).exists())
-            obj,cls = parent.customer,CustomerForm
+        if kind == "contact":
+            require(
+                admin(user)
+                or not parent.customer.lead_set.exclude(pk__in=leads(user)).exists()
+            )
+            obj, cls = parent.customer, CustomerForm
         else:
-            obj = get_object_or_404(parent.activity_set,pk=child) if child else Activity(lead=parent,author=user)
+            obj = (
+                get_object_or_404(parent.activity_set, pk=child)
+                if child
+                else Activity(lead=parent, author=user)
+            )
             cls = ActivityForm
     before = snapshot(obj) if obj.pk else {}
-    form = cls(request.POST or None,instance=obj)
+    form = cls(request.POST or None, instance=obj)
     if form.is_valid():
         form.save()
-        audit(user,obj,"Saved",before=before)
-        return redirect(target,pk)
-    return page(request,"form",title=kind.title(),form=form,subtitle=parent)
+        audit(user, obj, "Saved", before=before)
+        return redirect(target, pk)
+    return page(request, "form", title=kind.title(), form=form, subtitle=parent)
+
 
 def inventory(request):
     expire_due()
@@ -128,102 +269,161 @@ def inventory(request):
     rows = flats(u)
     lead = None
     if request.GET.get("lead"):
-        lead = get_object_or_404(leads(u),pk=request.GET["lead"])
+        lead = get_object_or_404(leads(u), pk=request.GET["lead"])
         rows = rows.filter(floor__tower__site=lead.site)
     filters = request.GET.dict()
     if lead:
-        filters.setdefault("layout",lead.layout)
+        filters.setdefault("layout", lead.layout)
         if admin(u) or u.see_prices:
-            filters.setdefault("max",lead.budget)
-    for key, field in (("q","number__icontains"),("layout","layout__icontains"),("status","status"),
-                       ("tower","floor__tower__name__icontains"),("floor","floor__name"),("site","floor__tower__site__name"),
-                       ("project","floor__tower__site__project__code"),("min","price__gte"),("max","price__lte")):
+            filters.setdefault("max", lead.budget)
+    for key, field in (
+        ("q", "number__icontains"),
+        ("layout", "layout__icontains"),
+        ("status", "status"),
+        ("tower", "floor__tower__name__icontains"),
+        ("floor", "floor__name"),
+        ("site", "floor__tower__site__name"),
+        ("project", "floor__tower__site__project__code"),
+        ("min", "price__gte"),
+        ("max", "price__lte"),
+    ):
         if filters.get(key):
-            if key in ("max","min"):
+            if key in ("max", "min"):
                 require(admin(u) or u.see_prices)
-            rows = rows.filter(**{field:filters[key]})
-    return page(request,"inventory",rows=rows,lead=lead,filters=filters,states=Flat.STATES,
-                projects=Project.objects.filter(site__in=sites(u)).distinct())
+            rows = rows.filter(**{field: filters[key]})
+    return page(
+        request,
+        "inventory",
+        rows=rows,
+        lead=lead,
+        filters=filters,
+        states=Flat.STATES,
+        projects=Project.objects.filter(site__in=sites(u)).distinct(),
+    )
+
 
 @transaction.atomic
-def edit_flat(request,pk=None):
+def edit_flat(request, pk=None):
     require(admin(request.user))
-    obj = get_object_or_404(Flat.objects.select_for_update(),pk=pk) if pk else Flat()
+    obj = get_object_or_404(Flat.objects.select_for_update(), pk=pk) if pk else Flat()
     before = snapshot(obj) if pk else {}
-    form = FlatForm(request.POST or None,instance=obj)
+    form = FlatForm(request.POST or None, instance=obj)
     if pk:
         form.fields["floor"].disabled = True
     if form.is_valid():
         form.save()
-        audit(request.user,obj,"Saved",before=before)
-        return redirect("flat",obj.pk)
-    return page(request,"form",title="Flat details",form=form)
+        audit(request.user, obj, "Saved", before=before)
+        return redirect("flat", obj.pk)
+    return page(request, "form", title="Flat details", form=form)
 
-def flat_detail(request,pk):
+
+def flat_detail(request, pk):
     expire_due()
     u = request.user
-    obj = get_object_or_404(flats(u),pk=pk)
-    if request.method=="POST":
+    obj = get_object_or_404(flats(u), pk=pk)
+    if request.method == "POST":
         if request.POST.get("lead"):
-            result = hold(u,request.POST["lead"],pk)
-            return redirect("booking",result.pk)
+            result = hold(u, request.POST["lead"], pk)
+            return redirect("booking", result.pk)
         require(admin(u))
         with transaction.atomic():
             obj = Flat.objects.select_for_update().get(pk=pk)
             old = snapshot(obj)
-            reason = request.POST.get("reason","").strip()
-            if obj.status not in ("Available","Blocked") or not reason:
+            reason = request.POST.get("reason", "").strip()
+            if obj.status not in ("Available", "Blocked") or not reason:
                 raise ValidationError("Check availability and enter a reason.")
             obj.reason = reason
-            obj.status = "Available" if obj.status=="Blocked" else "Blocked"
+            obj.status = "Available" if obj.status == "Blocked" else "Blocked"
             obj.save()
-            audit(u,obj,obj.status,reason,old)
-        return redirect("flat",pk)
-    return page(request,"flat",item=obj,leads=leads(u).filter(site=obj.site),
-                expiry=timezone.now()+timedelta(hours=obj.site.project.hold_hours),
-                current=obj.booking_set.filter(state__in=Booking.LIVE).first(),
-                records=bookings(u).filter(flat=obj),events=history(obj))
+            audit(u, obj, obj.status, reason, old)
+        return redirect("flat", pk)
+    return page(
+        request,
+        "flat",
+        item=obj,
+        leads=leads(u).filter(site=obj.site),
+        expiry=timezone.now() + timedelta(hours=obj.site.project.hold_hours),
+        current=obj.booking_set.filter(state__in=Booking.LIVE).first(),
+        records=bookings(u).filter(flat=obj),
+        events=history(obj),
+    )
+
 
 def booking_list(request):
     expire_due()
     rows = bookings(request.user).order_by("-created")
-    q = request.GET.get("q","")
+    q = request.GET.get("q", "")
     if q:
-        rows = rows.filter(Q(flat__number__icontains=q)|Q(lead__customer__name__icontains=q)|Q(state__icontains=q))
-    return page(request,"bookings",rows=rows)
+        rows = rows.filter(
+            Q(flat__number__icontains=q)
+            | Q(lead__customer__name__icontains=q)
+            | Q(state__icontains=q)
+        )
+    return page(request, "bookings", rows=rows)
 
-def booking(request,pk):
+
+def booking(request, pk):
     expire_due()
     u = request.user
-    obj = get_object_or_404(bookings(u),pk=pk)
-    form = Draft(request.POST or None,initial={"price":obj.price,"terms":obj.terms})
+    obj = get_object_or_404(bookings(u), pk=pk)
+    form = Draft(request.POST or None, initial={"price": obj.price, "terms": obj.terms})
     if not admin(u) and not u.see_prices:
         del form.fields["price"]
-    if request.method=="POST" and form.is_valid():
-        action = request.POST.get("action","")
-        result = transition(u,pk,action,request.POST.get("reason",""),**form.cleaned_data)
-        messages.success(request,result)
-        return redirect("booking",pk)
-    return page(request,"booking",item=obj,form=form,events=history(obj),docs=obj.document_set.all())
+    if request.method == "POST" and form.is_valid():
+        action = request.POST.get("action", "")
+        result = transition(
+            u, pk, action, request.POST.get("reason", ""), **form.cleaned_data
+        )
+        messages.success(request, result)
+        return redirect("booking", pk)
+    loans = []
+    if admin(u) or u.see_loans:
+        for loan in obj.loan_set.all():
+            loan.changes = history(loan)
+            loans.append(loan)
+    return page(
+        request,
+        "booking",
+        item=obj,
+        form=form,
+        events=history(obj),
+        docs=obj.document_set.all(),
+        loans=loans,
+    )
+
 
 @require_POST
 @transaction.atomic
 def import_flats(request):
     require(admin(request.user))
     file = request.FILES.get("csv")
-    if not file or file.size>2000000:
+    if not file or file.size > 2000000:
         raise ValidationError("Choose a UTF-8 CSV under 2 MB.")
     try:
-        rows = csv.DictReader(io.StringIO(file.read().decode("utf-8-sig")),strict=True)
-        for i,row in enumerate(rows,2):
-            if i>5001:
+        rows = csv.DictReader(io.StringIO(file.read().decode("utf-8-sig")), strict=True)
+        for i, row in enumerate(rows, 2):
+            if i > 5001:
                 raise ValidationError("Import up to 5,000 flats at a time.")
-            floor = Floor.objects.get(tower__site__project__code=row["project"],tower__site__name=row["site"],tower__name=row["tower"],name=row["floor"])
-            item = Flat(floor=floor,number=row["number"],layout=row["layout"],area=row["area"],price=row["price"],base_price=row["base_price"])
+            floor = Floor.objects.get(
+                tower__site__project__code=row["project"],
+                tower__site__name=row["site"],
+                tower__name=row["tower"],
+                name=row["floor"],
+            )
+            item = Flat(
+                floor=floor,
+                number=row["number"],
+                layout=row["layout"],
+                area=row["area"],
+                price=row["price"],
+                base_price=row["base_price"],
+            )
             item.full_clean()
             item.save()
-            audit(request.user,item,"CSV import")
-    except (UnicodeError,KeyError,Floor.DoesNotExist,csv.Error,TypeError):
-        raise ValidationError("Check the CSV headers, encoding and project hierarchy. No rows saved.")
-    messages.success(request,"Inventory imported.")
+            audit(request.user, item, "CSV import")
+    except (UnicodeError, KeyError, Floor.DoesNotExist, csv.Error, TypeError):
+        raise ValidationError(
+            "Check the CSV headers, encoding and project hierarchy. No rows saved."
+        )
+    messages.success(request, "Inventory imported.")
     return redirect("inventory")

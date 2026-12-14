@@ -8,11 +8,16 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.utils import timezone
 
+
 def money(**kwargs):
-    return models.DecimalField(max_digits=15, decimal_places=2, validators=[MinValueValidator(0)], **kwargs)
+    return models.DecimalField(
+        max_digits=15, decimal_places=2, validators=[MinValueValidator(0)], **kwargs
+    )
+
 
 def private_path(instance, filename):
     return f"{instance._meta.model_name}/{uuid.uuid4().hex}"
+
 
 class Named(models.Model):
     name = models.CharField(max_length=120)
@@ -25,6 +30,7 @@ class Named(models.Model):
     def __str__(self):
         return self.name
 
+
 class Project(Named):
     code = models.SlugField(unique=True)
     address = models.TextField(blank=True)
@@ -32,20 +38,33 @@ class Project(Named):
     status = models.CharField(max_length=32, default="Active")
     start = models.DateField(null=True, blank=True)
     completion = models.DateField(null=True, blank=True)
-    hold_hours = models.PositiveIntegerField(default=24, validators=[MinValueValidator(1), MaxValueValidator(8760)])
+    hold_hours = models.PositiveIntegerField(
+        default=24, validators=[MinValueValidator(1), MaxValueValidator(8760)]
+    )
     close_time = models.TimeField(default=time(18))
-    working_days = models.CharField(default="12345", max_length=7, help_text="ISO weekdays, Monday 1 through Sunday 7")
-    holidays = models.JSONField(default=list, blank=True, help_text="List of YYYY-MM-DD strings")
-    required_documents = models.JSONField(default=list, blank=True, help_text="List of document names")
+    working_days = models.CharField(
+        default="12345",
+        max_length=7,
+        help_text="ISO weekdays, Monday 1 through Sunday 7",
+    )
+    holidays = models.JSONField(
+        default=list, blank=True, help_text="List of YYYY-MM-DD strings"
+    )
+    required_documents = models.JSONField(
+        default=list, blank=True, help_text="List of document names"
+    )
 
     def clean(self):
         if not set(self.working_days) <= set("1234567") or not self.working_days:
             raise ValidationError("Use weekday digits 1–7.")
         for values in (self.holidays, self.required_documents):
-            if not isinstance(values, list) or not all(isinstance(v, str) and v.strip() for v in values):
+            if not isinstance(values, list) or not all(
+                isinstance(v, str) and v.strip() for v in values
+            ):
                 raise ValidationError("Enter lists of text values.")
         if self.completion and self.start and self.completion < self.start:
             raise ValidationError("Completion precedes the start date.")
+
 
 class Site(Named):
     project = models.ForeignKey(Project, on_delete=models.PROTECT)
@@ -57,6 +76,7 @@ class Site(Named):
     def __str__(self):
         return f"{self.project} / {self.name}"
 
+
 class Tower(Named):
     site = models.ForeignKey(Site, on_delete=models.PROTECT)
 
@@ -65,6 +85,7 @@ class Tower(Named):
 
     def __str__(self):
         return f"{self.site} / {self.name}"
+
 
 class Floor(Named):
     tower = models.ForeignKey(Tower, on_delete=models.PROTECT)
@@ -75,12 +96,17 @@ class Floor(Named):
     def __str__(self):
         return f"{self.tower} / {self.name}"
 
+
 class Employee(AbstractUser):
     sales = models.BooleanField(default=False)
     accounts = models.BooleanField(default=False)
     attendance = models.BooleanField(default=False)
-    projects = models.ManyToManyField(Project, blank=True, help_text="Grants access to all sites in these projects")
-    sites = models.ManyToManyField(Site, blank=True, help_text="Additional individual sites")
+    projects = models.ManyToManyField(
+        Project, blank=True, help_text="Grants access to all sites in these projects"
+    )
+    sites = models.ManyToManyField(
+        Site, blank=True, help_text="Additional individual sites"
+    )
     team_access = models.BooleanField(default=False)
     edit_sales = models.BooleanField(default=True)
     create_leads = models.BooleanField(default=True)
@@ -95,6 +121,7 @@ class Employee(AbstractUser):
     export = models.BooleanField(default=False)
     change_password = models.BooleanField(default=True)
 
+
 class Audit(models.Model):
     at = models.DateTimeField(auto_now_add=True)
     actor = models.ForeignKey(Employee, on_delete=models.PROTECT, null=True)
@@ -108,8 +135,19 @@ class Audit(models.Model):
     class Meta:
         ordering = ["-at"]
 
+
 class Flat(models.Model):
-    STATES = [(v, v) for v in ("Available", "On hold", "Pending approval", "Booked", "Sold", "Blocked")]
+    STATES = [
+        (v, v)
+        for v in (
+            "Available",
+            "On hold",
+            "Pending approval",
+            "Booked",
+            "Sold",
+            "Blocked",
+        )
+    ]
     floor = models.ForeignKey(Floor, on_delete=models.PROTECT)
     number = models.CharField(max_length=40)
     layout = models.CharField(max_length=60)
@@ -134,12 +172,14 @@ class Flat(models.Model):
     def site(self):
         return self.floor.tower.site
 
+
 class Stage(Named):
     position = models.PositiveSmallIntegerField(default=0)
     allowed_next = models.ManyToManyField("self", symmetrical=False, blank=True)
 
     class Meta:
         ordering = ["position"]
+
 
 class Customer(models.Model):
     name = models.CharField(max_length=140)
@@ -149,6 +189,7 @@ class Customer(models.Model):
 
     def __str__(self):
         return f"{self.name} · {self.mobile}"
+
 
 class Lead(models.Model):
     site = models.ForeignKey(Site, on_delete=models.PROTECT)
@@ -165,14 +206,32 @@ class Lead(models.Model):
     def __str__(self):
         return f"{self.customer.name} · {self.site}"
 
+
 class Activity(models.Model):
     lead = models.ForeignKey(Lead, on_delete=models.PROTECT)
     author = models.ForeignKey(Employee, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
-    kind = models.CharField(max_length=32, choices=[(k,k) for k in ("Call","Meeting","Site visit","Negotiation","Follow-up","Note")])
+    kind = models.CharField(
+        max_length=32,
+        choices=[
+            (k, k)
+            for k in (
+                "Call",
+                "Meeting",
+                "Site visit",
+                "Negotiation",
+                "Follow-up",
+                "Note",
+            )
+        ],
+    )
     notes = models.TextField()
     due = models.DateTimeField(blank=True, null=True)
-    status = models.CharField(max_length=20, choices=[(k,k) for k in ("Scheduled","Completed","Postponed","Missed")])
+    status = models.CharField(
+        max_length=20,
+        choices=[(k, k) for k in ("Scheduled", "Completed", "Postponed", "Missed")],
+    )
+
 
 class Booking(models.Model):
     LIVE = ("On hold", "Pending approval", "Booked", "Sold")
@@ -188,10 +247,19 @@ class Booking(models.Model):
     creator = models.ForeignKey(Employee, on_delete=models.PROTECT)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["flat"], condition=models.Q(state__in=("On hold","Pending approval","Booked","Sold")), name="one_live_reservation")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["flat"],
+                condition=models.Q(
+                    state__in=("On hold", "Pending approval", "Booked", "Sold")
+                ),
+                name="one_live_reservation",
+            )
+        ]
 
     def __str__(self):
         return f"{self.flat.number} · {self.lead.customer.name} · {self.state}"
+
 
 class Loan(models.Model):
     booking = models.ForeignKey(Booking, on_delete=models.PROTECT)
@@ -205,22 +273,28 @@ class Loan(models.Model):
     status = models.CharField(max_length=60, default="Applied")
     notes = models.TextField(blank=True)
 
+
 class Policy(models.Model):
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
     effective = models.DateField(default=timezone.localdate)
-    basis = models.CharField(max_length=12, choices=[(v,v) for v in ("Monthly","Daily","Hourly")])
+    basis = models.CharField(
+        max_length=12, choices=[(v, v) for v in ("Monthly", "Daily", "Hourly")]
+    )
     rate = money()
     start = models.TimeField(default=time(9))
     end = models.TimeField(default=time(18))
     weekdays = models.CharField(max_length=7, default="12345")
     grace_minutes = models.PositiveIntegerField(default=10)
     break_minutes = models.PositiveIntegerField(default=60)
-    overtime_multiplier = models.DecimalField(max_digits=5, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    overtime_multiplier = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
     late_deduction = money(default=0)
     early_deduction = money(default=0)
 
     class Meta:
-        unique_together = ("employee","effective")
+        verbose_name_plural = "Payroll policies"
+        unique_together = ("employee", "effective")
         ordering = ["-effective"]
 
     def clean(self):
@@ -232,23 +306,36 @@ class Policy(models.Model):
 
     @property
     def minutes(self):
-        return (self.end.hour-self.start.hour)*60+self.end.minute-self.start.minute-self.break_minutes
+        return (
+            (self.end.hour - self.start.hour) * 60
+            + self.end.minute
+            - self.start.minute
+            - self.break_minutes
+        )
 
     def __str__(self):
         return f"{self.employee} from {self.effective}"
+
 
 class Day(models.Model):
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
     date = models.DateField()
     site = models.ForeignKey(Site, on_delete=models.PROTECT, null=True)
     status = models.CharField(max_length=40, default="Pending verification")
-    reviewer = models.ForeignKey(Employee, on_delete=models.PROTECT, null=True, related_name="+")
+    reviewer = models.ForeignKey(
+        Employee, on_delete=models.PROTECT, null=True, related_name="+"
+    )
     reason = models.TextField(blank=True)
-    overtime_minutes = models.PositiveIntegerField(default=0, validators=[MaxValueValidator(1440)])
-    corrected_minutes = models.PositiveIntegerField(null=True, blank=True, validators=[MaxValueValidator(1440)])
+    overtime_minutes = models.PositiveIntegerField(
+        default=0, validators=[MaxValueValidator(1440)]
+    )
+    corrected_minutes = models.PositiveIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(1440)]
+    )
 
     class Meta:
         unique_together = ("employee", "date")
+
 
 class Punch(models.Model):
     day = models.ForeignKey(Day, on_delete=models.PROTECT)
@@ -260,33 +347,54 @@ class Punch(models.Model):
     accuracy = models.FloatField()
 
     class Meta:
-        unique_together = ("day","kind")
+        unique_together = ("day", "kind")
+
 
 class Payroll(models.Model):
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
     month = models.DateField()
     inputs = models.JSONField()
     amount = models.DecimalField(max_digits=15, decimal_places=2)
-    adjustment = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal("0"))
+    adjustment = models.DecimalField(
+        max_digits=15, decimal_places=2, default=Decimal("0")
+    )
     reason = models.TextField(blank=True)
     final = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ("employee", "month")
 
+
 class Category(Named):
-    fields = models.JSONField(default=dict, blank=True, help_text='Example {"Vendor":"text","Units":"number","Invoice date":"date","Amount":"currency","Verified":"boolean","Type":["A","B"]}')
+    class Meta(Named.Meta):
+        verbose_name_plural = "Bill categories"
+
+    fields = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text='Example {"Vendor":"text","Units":"number","Invoice date":"date","Amount":"currency","Verified":"boolean","Type":["A","B"]}',
+    )
 
     def clean(self):
         if not isinstance(self.fields, dict):
             raise ValidationError("Enter a JSON object.")
         for name, kind in self.fields.items():
-            choices = isinstance(kind,list) and kind and all(isinstance(c,str) for c in kind)
-            if not name.strip() or not (choices or kind in ("text","long","number","date","currency","boolean")):
+            choices = (
+                isinstance(kind, list)
+                and kind
+                and all(isinstance(c, str) for c in kind)
+            )
+            if not name.strip() or not (
+                choices
+                or kind in ("text", "long", "number", "date", "currency", "boolean")
+            ):
                 raise ValidationError("Check field names and types.")
 
+
 class Bill(models.Model):
-    project = models.ForeignKey(Project, null=True, blank=True, on_delete=models.PROTECT)
+    project = models.ForeignKey(
+        Project, null=True, blank=True, on_delete=models.PROTECT
+    )
     site = models.ForeignKey(Site, null=True, blank=True, on_delete=models.PROTECT)
     category = models.ForeignKey(Category, on_delete=models.PROTECT)
     vendor = models.CharField(max_length=150, blank=True)
@@ -296,6 +404,17 @@ class Bill(models.Model):
     metadata = models.JSONField(default=dict, blank=True)
     archived = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
+
+
+class SavedView(models.Model):
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    name = models.CharField(max_length=64)
+    module = models.CharField(max_length=24)
+    query = models.TextField()
+
+    class Meta:
+        unique_together = ("employee", "module", "name")
+
 
 class Document(models.Model):
     booking = models.ForeignKey(Booking, null=True, on_delete=models.PROTECT)

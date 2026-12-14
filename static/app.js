@@ -3,6 +3,35 @@ document.addEventListener("submit", event => {
   if (prompt && !window.confirm(prompt)) event.preventDefault();
 });
 
+const bulk = document.querySelector("#bulk-review");
+if (bulk) {
+  bulk.onsubmit = () => {
+    const names = [...document.querySelectorAll("[data-person]:checked")].map(input => input.dataset.person);
+    if (!names.length) {
+      window.alert("Select completed submissions first.");
+      return false;
+    }
+    return window.confirm("Approve attendance for " + bulk.elements.date.value + " · " + names.join(", ") + "?");
+  };
+}
+
+const timer = document.querySelector("[data-until]");
+if (timer) {
+  const deadline = Date.parse(timer.dataset.until);
+  function updateTime() {
+    const seconds = Math.ceil((deadline - Date.now()) / 1000);
+    if (seconds <= 0) {
+      timer.textContent = "Deadline reached. Refresh to check the current status.";
+      return;
+    }
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor(seconds / 60) % 60;
+    timer.textContent = hours + "h " + minutes + "m " + seconds % 60 + "s left";
+    window.setTimeout(updateTime,1000);
+  }
+  updateTime();
+}
+
 const form = document.querySelector("#capture");
 if (form) {
   const camera = form.querySelector("#camera");

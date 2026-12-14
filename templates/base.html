@@ -15,4 +15,5 @@
 <details class="account"><summary>{{ user.username }}</summary><div class="panel"><a href="/password/">Password</a>{% if is_admin %}<a href="/mfa/">Authenticator</a><a href="/setup/crm/audit/">Audit log</a>{% endif %}<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form></div></details></nav></header>
 {% endif %}
 <main>{% for m in messages %}<p class="notice">{{ m }}</p>{% endfor %}
+{% if saved_views != None %}{% include "saved.html" %}{% endif %}
 {% block content %}{% endblock %}</main></body></html>
