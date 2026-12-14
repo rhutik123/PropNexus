@@ -47,3 +47,6 @@ Added a charcoal theme, grouped sidebar with section highlights and parent links
 
 ## Adapt navigation, filters and CRM forms to mobile screens
 Added a modal drawer, touch-friendly actions, responsive dashboard cards and collapsible filters. Clearing inventory filters preserves the selected lead. Checked 18 screens across six Chrome viewport widths from 320 to 1360 px with an isolated database, including detail navigation and HTMX searches. All 22 Django tests passed.
+
+## Keep report data out of the navigation sidebar
+Separated sidebar groups from report sections to fix the missing links on Reports. Regression test passed for administrator, sales and accounts users with valid and invalid dates.

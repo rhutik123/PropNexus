@@ -160,7 +160,7 @@ def navigation(request):
             ("admin:crm_audit_changelist", "Audit log", admin(u)),
         ],
     }
-    sections = {}
+    nav_groups = {}
     for group, items in groups.items():
         for name, label, visible in items:
             if not visible:
@@ -168,10 +168,10 @@ def navigation(request):
             url = reverse(name)
             current = request.path == url or (url != "/" and request.path.startswith(url))
             item = dict(name=name, label=label, url=url, current=current)
-            sections.setdefault(group, []).append(item)
+            nav_groups.setdefault(group, []).append(item)
             if current:
                 access.update(section=group, destination=item)
-    return dict(access, sections=sections)
+    return dict(access, nav_groups=nav_groups)
 
 
 class AccessMiddleware:

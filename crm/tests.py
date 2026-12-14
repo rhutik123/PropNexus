@@ -375,6 +375,29 @@ class Workflows(TestCase):
         )
         self.assertEqual(self.client.get("/settings/").status_code, 403)
 
+    def test_report_navigation_is_independent_of_report_data(self):
+        for user, expected, restricted in (
+            (self.admin, "/settings/", None),
+            (self.sales, "/leads/", "/settings/"),
+            (self.account, "/bills/", "/leads/"),
+        ):
+            self.client.force_login(user)
+            for query in ("", "?start=2026-12-01&end=2026-11-01"):
+                response = self.client.get("/reports/" + query)
+                self.assertEqual(response.status_code, 200)
+                nav = response.content.decode().split("<nav ")[1].split("</nav>")[0]
+                self.assertIn('href="/reports/" aria-current="page"', nav)
+                self.assertIn(f'href="{expected}"', nav)
+                self.assertNotIn("Current inventory", nav)
+                self.assertNotIn('href=""', nav)
+                if restricted:
+                    self.assertNotIn(f'href="{restricted}"', nav)
+                if query:
+                    self.assertContains(response, "Choose an end date")
+                    self.assertNotContains(response, "Current inventory")
+                elif user != self.account:
+                    self.assertContains(response, "Current inventory")
+
     def test_reports_downloads(self):
         self.client.force_login(self.admin)
         for i in range(2):

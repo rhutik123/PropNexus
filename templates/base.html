@@ -18,7 +18,7 @@
             <aside id="sidebar">
                 <a class="brand" href="/">PropNexus<span>.</span></a>
                 <nav aria-label="Main">
-                    {% for group, links in sections.items %}
+                    {% for group, links in nav_groups.items %}
                         <div class="nav-group">
                             <p>{{ group }}</p>
                             {% for link in links %}
