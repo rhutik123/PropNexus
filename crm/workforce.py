@@ -124,15 +124,21 @@ def times(day, policy):
 def paid_holidays(employee):
     from .models import Project
     from django.db.models import Q
-    calendars = Project.objects.filter(Q(pk__in=employee.projects.all()) | Q(site__in=employee.sites.all())).distinct()
+
+    calendars = Project.objects.filter(
+        Q(pk__in=employee.projects.all()) | Q(site__in=employee.sites.all())
+    ).distinct()
     # Only shared dates are unambiguous when a worker has multiple calendars.
     sets = [set(p.holidays) for p in calendars]
     return set.intersection(*sets) if sets else set()
 
+
 def review(request, errors=None):
-    allowed=personnel(request.user,"review_attendance")
+    allowed = personnel(request.user, "review_attendance")
     on = (
-        date.fromisoformat(request.POST["date"]) if errors else date.fromisoformat(request.GET["date"])
+        date.fromisoformat(request.POST["date"])
+        if errors
+        else date.fromisoformat(request.GET["date"])
         if request.GET.get("date")
         else timezone.localdate()
     )
@@ -180,7 +186,9 @@ def review(request, errors=None):
     return page(
         request,
         "review",
-        team=team,errors=errors, failed_id=request.resolver_match.kwargs.get("pk"),
+        team=team,
+        errors=errors,
+        failed_id=request.resolver_match.kwargs.get("pk"),
         on=on,
         counts=counts,
         choices=DECISIONS,
@@ -191,13 +199,13 @@ def review(request, errors=None):
 @require_POST
 @transaction.atomic
 def bulk_review(request):
-    allowed=personnel(request.user,"review_attendance")
+    allowed = personnel(request.user, "review_attendance")
     on = date.fromisoformat(request.POST["date"])
     selected = sorted(set(int(pk) for pk in request.POST.getlist("employee")))
     if not selected or on > timezone.localdate():
         raise ValidationError("Select completed submissions for one day.")
     for pk in selected:
-        get_object_or_404(allowed,pk=pk)
+        get_object_or_404(allowed, pk=pk)
         employee = lock_employee(pk, on)
         day = get_object_or_404(Day, employee=employee, date=on)
         if day.reviewer_id or day.punch_set.count() != 2:
@@ -209,16 +217,18 @@ def bulk_review(request):
         day.reviewer = request.user
         day.save()
         audit(request.user, day, "Bulk approval", before=before)
-    return redirect("/review/?date=" + on.isoformat())
+    params = request.GET.copy()
+    params["date"] = on.isoformat()
+    return redirect("/review/?" + params.urlencode())
 
 
 @require_POST
 @transaction.atomic
 def decide(request, pk):
-    allowed=personnel(request.user,"review_attendance")
+    allowed = personnel(request.user, "review_attendance")
     on = date.fromisoformat(request.POST["date"])
     require(on <= timezone.localdate())
-    get_object_or_404(allowed,pk=pk)
+    get_object_or_404(allowed, pk=pk)
     employee = lock_employee(pk, on)
     day = Day.objects.filter(employee=employee, date=on).first()
     before = snapshot(day) if day else {}
@@ -242,7 +252,9 @@ def decide(request, pk):
     day.full_clean(exclude=["site"])
     day.save()
     audit(request.user, day, status, reason, before)
-    return redirect("/review/?date=" + on.isoformat())
+    params = request.GET.copy()
+    params["date"] = on.isoformat()
+    return redirect("/review/?" + params.urlencode())
 
 
 def calculate(employee, month):
@@ -275,13 +287,13 @@ def calculate(employee, month):
         inputs.append(line)
         if not day and on.isoformat() in holidays:
             line["status"] = "Project holiday"
-            day = Day(employee=employee,date=on,status="Holiday")
+            day = Day(employee=employee, date=on, status="Holiday")
         elif not day or not day.reviewer_id or day.status == "Rejected":
             line["pending"] = True
             continue
         if day.status in ("Absent", "Unpaid leave"):
             continue
-        minutes, late, early = times(day, policy) if day.pk else (0,False,False)
+        minutes, late, early = times(day, policy) if day.pk else (0, False, False)
         if day.corrected_minutes is not None:
             minutes = day.corrected_minutes
         fraction = Decimal("0.5") if day.status == "Half day" else Decimal(1)
@@ -315,8 +327,8 @@ def calculate(employee, month):
 
 
 @transaction.atomic
-def payroll(request,errors=None):
-    employees = personnel(request.user,"manage_payroll")
+def payroll(request, errors=None):
+    employees = personnel(request.user, "manage_payroll")
     employee = None
     record = None
     month = (
@@ -369,7 +381,8 @@ def payroll(request,errors=None):
             return redirect(request.get_full_path())
     return page(
         request,
-        "payroll",errors=errors,
+        "payroll",
+        errors=errors,
         employees=employees,
         employee=employee,
         record=record,

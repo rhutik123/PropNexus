@@ -38,3 +38,6 @@ Added light, dark and system modes, matching setup preferences, backwards-compat
 
 ## Add scoped delegation, company settings, flat attributes and audit improvements
 Implemented company configuration, scoped approval and HR access, project holiday pay, audited corrections, lockouts, filtered PDF and CSV reports and optional queued OCR. Tested existing suite against pending migration. Additional regression and browser verification in progress.
+
+## Verify PropNexus audit fixes and restrict delegated access
+22 tests passed on file-backed SQLite and a temporary PostgreSQL 18 instance. Verified old and renamed archives restore 139 records, including original file references. Chrome checked dark mode persistence, mobile widths, PDF download, loan display, HTMX flat fields and failed submission recovery using a restored copy. Live SQLite migrated after a backup. Confirmed existing MFA and kept backup administrator assignment with the owner. Delegated approvers receive pending bookings for assigned sites while loan and export scope remain separate.

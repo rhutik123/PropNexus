@@ -12,7 +12,7 @@
 <section class="panel"><h2>Active lockouts</h2>
 {% for attempt in attempts %}
 <form class="item" method="post" action="/settings/unlock/{{ attempt.pk }}/" data-confirm="Clear this lockout?">{% csrf_token %}
-<span>{{ attempt.username|default:"IP restriction" }} · {{ attempt.ip_address }} · {{ attempt.attempt_time }}</span><button>Unlock</button></form>
+<span>{% if attempt.dimension == "username" %}User{% else %}IP{% endif %} · {{ attempt.identity }} · {{ attempt.time }}</span><input name="dimension" type="hidden" value="{{ attempt.dimension }}"><button>Unlock</button></form>
 {% empty %}No active lockouts.{% endfor %}
 <a href="/setup/axes/accessattempt/">All sign-in attempts</a></section>
 </div>

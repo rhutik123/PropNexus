@@ -6,15 +6,23 @@ Run in PowerShell from the CRM folder using the prepared virtual environment.
 .\.venv\Scripts\python.exe run_local.py
 ```
 
-Open [Admin](http://127.0.0.1:8000/login/admin/), [Sales](http://127.0.0.1:8000/login/sales/) or [Accounts](http://127.0.0.1:8000/login/accounts/). The username menu includes password changes and administrator authenticator setup. The local launcher uses SQLite by default. It applies migrations, checks for expiring reservations every minute and creates a daily archive while running. Stop a foreground launcher with Ctrl+C.
+Open [Admin](http://127.0.0.1:8000/login/admin/), [Sales](http://127.0.0.1:8000/login/sales/) or [Accounts](http://127.0.0.1:8000/login/accounts/). The theme selector follows your system by default and remembers a light or dark choice in this browser. Attendance users can also open [Attendance](http://127.0.0.1:8000/login/attendance/). The username menu includes password changes and administrator authenticator setup. The local launcher uses SQLite by default. It applies migrations, checks for expiring reservations every minute and creates a daily archive while running. Stop a foreground launcher with Ctrl+C.
 
 ## Initial setup
 
 1. Sign in as the administrator. Change the temporary password and enroll an authenticator. Assign a recovery administrator before relying on MFA.
 2. Under Setup, create a project with its unique code, working weekdays, closing time, holidays and required booking document names. Complete the hierarchy through site, tower and floor. Add units in Inventory or use its UTF-8 CSV importer.
-3. Create employee accounts under Setup → Users. Give each person a role and select whole projects or specific sites. Whole-project access covers every site in the selected project. Roles combine under the same assigned scope. Team access broadens the employee's customer access within that scope. Grant pricing, loan, hold management, company bill, archive and export rights as appropriate.
-4. For attendance, enable attendance on the employee and add a policy in the employee form. Use additional effective dates for changes. Month-end calculations run in Payroll. Resolve missing days and incomplete submissions in Review.
-5. In Setup, use Bill categories for custom metadata. Each category uses a JSON object mapping field labels to text, long, number, currency, date, boolean or a list of options. Bills retain original files and earlier versions. Read text is optional and processes up to five pages per request. Verify results manually.
+3. Create employee accounts under Setup → Employees. Give each person a role and select whole projects or specific sites. Whole-project access covers every site in the selected project. Roles combine under the same assigned scope. Team access broadens the employee's customer access within that scope. Grant pricing, loan, hold management, company bill, archive and export rights as appropriate.
+4. For attendance, enable attendance on the employee and add a policy under Setup → Payroll policies. Use additional effective dates for changes. Month-end calculations run in Payroll. Resolve missing days and incomplete submissions in Review.
+5. In Setup, use Bill categories for custom metadata. For bill categories and project flat attributes, enter one definition per line, such as `Parking = number` or `Facing = North | South`. Bills retain original files and earlier versions. Read text is optional and processes up to five pages per request. Verify results manually.
+
+## Administration and reporting
+
+- Use Setup for active lockouts, employee access and project configuration. Advanced administration includes administrator designation, password resets, policy history and audit records. Administrators can grant approval rights for other employees’ requests in assigned sites. Delegate attendance review and payroll separately and select the people each manager may manage. Delegates use the Admin sign-in.
+- The review date and recorded decisions take precedence over the project calendar. With no attendance record, scheduled holidays shared by all assigned projects count as paid days. Resolve differences between project calendars in Review. Recalculate open drafts after calendar changes.
+- Under Inventory, open a flat and select Correct flat status to apply a reasoned correction. Releasing or blocking a reserved unit also cancels the linked reservation. New reservations and approvals use their own workflows.
+- Report dates are inclusive. Inventory is current. Payroll uses whole months, other sections use their labeled dates. Download a PDF summary or individual CSV files with export permission.
+- Check the background extraction option on bill upload to queue OCR. The local launcher processes this queue. For hosted deployments schedule `manage.py process_ocr` regularly. Failure preserves the original and manual extraction remains available.
 
 ## Business assumptions
 

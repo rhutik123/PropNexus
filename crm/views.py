@@ -28,7 +28,8 @@ from .reservations import expire_due, hold, transition, correct_status
 from .security import (
     admin,
     audit,
-    bookings,can_decide,
+    bookings,
+    can_decide,
     flats,
     leads,
     require,
@@ -60,7 +61,12 @@ def save_view(request, module):
 
 
 def page(request, template, **context):
-    return render(request, template + ".html", context, status=400 if context.get("errors") else 200)
+    return render(
+        request,
+        template + ".html",
+        context,
+        status=400 if context.get("errors") else 200,
+    )
 
 
 def editable(user):
@@ -283,7 +289,7 @@ def edit_related(request, pk, kind, child=None):
     editable(user)
     if kind == "loan":
         require(admin(user) or user.see_loans)
-        parent = get_object_or_404(bookings(user), pk=pk)
+        parent = get_object_or_404(bookings(user, include_reviews=False), pk=pk)
         obj = (
             get_object_or_404(parent.loan_set, pk=child)
             if child
@@ -360,20 +366,25 @@ def edit_flat(request, pk=None):
     require(admin(request.user))
     obj = get_object_or_404(Flat.objects.select_for_update(), pk=pk) if pk else Flat()
     before = snapshot(obj) if pk else {}
-    floor = obj.floor if pk else Floor.objects.filter(pk=request.POST.get("floor") or None).first()
-    form = FlatForm(request.POST or None, instance=obj,floor=floor)
+    floor = (
+        obj.floor
+        if pk
+        else Floor.objects.filter(pk=request.POST.get("floor") or None).first()
+    )
+    form = FlatForm(request.POST or None, instance=obj, floor=floor)
     if pk:
         form.fields["floor"].disabled = True
     if form.is_valid():
         form.save()
         audit(request.user, obj, "Saved", before=before)
         return redirect("flat", obj.pk)
-    return page(request,"flat_form",form=form)
+    return page(request, "flat_form", form=form)
+
 
 def flat_fields(request):
     require(admin(request.user))
     floor = Floor.objects.filter(pk=request.GET.get("floor") or None).first()
-    return page(request,"flat_fields",form=FlatForm(floor=floor))
+    return page(request, "flat_fields", form=FlatForm(floor=floor))
 
 
 def flat_detail(request, pk):
@@ -387,8 +398,14 @@ def flat_detail(request, pk):
         require(admin(u))
         with transaction.atomic():
             obj = Flat.objects.select_for_update().get(pk=pk)
-            correct_status(u,obj,request.POST.get("target"),request.POST.get("reason","").strip(),
-                           request.POST.get("expected"),request.POST.get("booking_id"))
+            correct_status(
+                u,
+                obj,
+                request.POST.get("target"),
+                request.POST.get("reason", "").strip(),
+                request.POST.get("expected"),
+                request.POST.get("booking_id"),
+            )
         return redirect("flat", pk)
     return page(
         request,
@@ -425,14 +442,19 @@ def booking(request, pk):
     if request.method == "POST" and form.is_valid():
         action = request.POST.get("action", "")
         try:
-            result = transition(u, pk, action, request.POST.get("reason", ""), **form.cleaned_data)
+            result = transition(
+                u, pk, action, request.POST.get("reason", ""), **form.cleaned_data
+            )
         except ValidationError as exc:
-            form.add_error(None,exc)
+            form.add_error(None, exc)
         else:
             messages.success(request, result)
+            if not bookings(u).filter(pk=pk).exists():
+                return redirect("bookings")
             return redirect("booking", pk)
     loans = []
-    if admin(u) or u.see_loans:
+    own_scope = bookings(u, include_reviews=False).filter(pk=pk).exists()
+    if own_scope and (admin(u) or u.see_loans):
         for loan in obj.loan_set.all():
             loan.changes = history(loan)
             loans.append(loan)
@@ -442,7 +464,8 @@ def booking(request, pk):
         item=obj,
         form=form,
         events=history(obj),
-        can_decide=can_decide(u,obj),
+        own_scope=own_scope,
+        can_decide=can_decide(u, obj),
         docs=obj.document_set.all(),
         errors=form.non_field_errors(),
         loans=loans,

@@ -4,7 +4,16 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from .models import Booking, Flat, Stage, Lead
-from .security import admin, audit, bookings, flats, leads, require, snapshot, can_decide
+from .security import (
+    admin,
+    audit,
+    bookings,
+    flats,
+    leads,
+    require,
+    snapshot,
+    can_decide,
+)
 
 
 def next_close(project, timestamp):
@@ -57,32 +66,42 @@ def set_state(actor, booking, flat, state, reason, before):
             audit(actor, lead, "Booking stage", before=old)
 
 
-def correct_status(user,flat,target,reason,expected,booking_id):
+def correct_status(user, flat, target, reason, expected, booking_id):
     require(admin(user))
-    current = Booking.objects.filter(flat=flat,state__in=Booking.LIVE).first()
-    if expected!=flat.status or str(current.pk if current else "")!=booking_id:
+    current = Booking.objects.filter(flat=flat, state__in=Booking.LIVE).first()
+    if expected != flat.status or str(current.pk if current else "") != booking_id:
         raise ValidationError("The reservation changed. Check the flat again.")
-    if not reason or target==flat.status:
+    if not reason or target == flat.status:
         raise ValidationError("Choose a different status and give a reason.")
-    if current and target in ("Available","Blocked"):
-        set_state(user,current,flat,"Cancelled",reason,snapshot(current))
-        if target=="Available":
+    if current and target in ("Available", "Blocked"):
+        set_state(user, current, flat, "Cancelled", reason, snapshot(current))
+        if target == "Available":
             return
-    if target in ("Available","Blocked"):
-        before=snapshot(flat)
-        flat.status,flat.reason=target,reason
+    if target in ("Available", "Blocked"):
+        before = snapshot(flat)
+        flat.status, flat.reason = target, reason
         flat.save()
-        audit(user,flat,"Status correction",reason,before)
-    elif current and (current.state,target) in (("Sold","Booked"),("Booked","Sold"),("Pending approval","On hold"),("Booked","Pending approval")):
-        before=snapshot(current)
-        if target=="On hold":
-            current.submitted=None
-            current.deadline=timezone.now()+timedelta(hours=flat.site.project.hold_hours)
-        if target=="Pending approval":
-            current.deadline=next_close(flat.site.project,timezone.now())
-        set_state(user,current,flat,target,reason,before)
+        audit(user, flat, "Status correction", reason, before)
+    elif current and (current.state, target) in (
+        ("Sold", "Booked"),
+        ("Booked", "Sold"),
+        ("Pending approval", "On hold"),
+        ("Booked", "Pending approval"),
+    ):
+        before = snapshot(current)
+        if target == "On hold":
+            current.submitted = None
+            current.deadline = timezone.now() + timedelta(
+                hours=flat.site.project.hold_hours
+            )
+        if target == "Pending approval":
+            current.deadline = next_close(flat.site.project, timezone.now())
+        set_state(user, current, flat, target, reason, before)
     else:
-        raise ValidationError("Use the booking workflow to create or approve a reservation.")
+        raise ValidationError(
+            "Use the booking workflow to create or approve a reservation."
+        )
+
 
 def expire_locked(flat):
     current = Booking.objects.filter(
@@ -146,10 +165,16 @@ def transition(user, pk, action, reason="", price=None, terms=""):
     if expire_locked(flat):
         return "Deadline passed. Check availability again."
     record = get_object_or_404(bookings(user), pk=pk)
-    if action in ("approve","reject") or (action=="extend" and record.state=="Pending approval"):
-        require(can_decide(user,record))
+    if action in ("approve", "reject") or (
+        action == "extend" and record.state == "Pending approval"
+    ):
+        require(can_decide(user, record))
     elif not admin(user):
-        require(user.sales and user.edit_sales and leads(user).filter(pk=record.lead_id).exists())
+        require(
+            user.sales
+            and user.edit_sales
+            and leads(user).filter(pk=record.lead_id).exists()
+        )
     before = snapshot(record)
     reason = reason.strip()
     if action in ("cancel", "sold"):

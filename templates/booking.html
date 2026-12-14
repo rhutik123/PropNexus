@@ -5,7 +5,7 @@
             <p>{{ item.flat.floor }}</p>
             <h1>{{ item.flat.number }} · {{ item.lead.customer.name }}</h1>
         </div>
-        {% if sales %}<a href="/leads/{{ item.lead_id }}/">Customer enquiry</a>{% endif %}
+        {% if sales and own_scope %}<a href="/leads/{{ item.lead_id }}/">Customer enquiry</a>{% endif %}
     </div>
     <div class="columns">
         <section class="panel">
@@ -21,9 +21,9 @@
               class="row"
               data-confirm="Confirm this change to the reservation?">
             {% csrf_token %}
-            {% if item.state == "Pending approval" %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason">{% if can_decide %}<button name="action" value="extend">Extend deadline</button><button name="action" value="reject">Reject</button>{% endif %}{% if write_sales %}<button name="action" value="withdraw">Withdraw</button>{% endif %}
-    {% elif item.state == "On hold" and can_extend %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason"><button name="action" value="extend">Extend hold</button><button name="action" value="release">Release</button>
-    {% elif item.state == "Booked" and is_admin %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason or evidence"><button name="action" value="sold">Mark sold</button><button name="action" value="cancel">Cancel booking</button>{% endif %}</form>{% endif %}</section>
+            {% if item.state == "Pending approval" %}<input aria-label="Reason" name="reason" value="{{ request.POST.reason }}" required placeholder="Reason">{% if can_decide %}<button name="action" value="extend">Extend deadline</button><button name="action" value="reject">Reject</button>{% endif %}{% if write_sales and own_scope %}<button name="action" value="withdraw">Withdraw</button>{% endif %}
+    {% elif item.state == "On hold" and can_extend %}<input aria-label="Reason" name="reason" value="{{ request.POST.reason }}" required placeholder="Reason"><button name="action" value="extend">Extend hold</button><button name="action" value="release">Release</button>
+    {% elif item.state == "Booked" and is_admin %}<input aria-label="Reason" name="reason" value="{{ request.POST.reason }}" required placeholder="Reason or evidence"><button name="action" value="sold">Mark sold</button><button name="action" value="cancel">Cancel booking</button>{% endif %}</form>{% endif %}</section>
 <section class="panel"><h2>Supporting documents</h2>{% for name in item.flat.site.project.required_documents %}<p>Required · {{ name }}</p>{% endfor %}
     {% for doc in docs %}<a href="/files/{{ doc.pk }}/"
                             target="_blank"
@@ -33,7 +33,7 @@
     {% endif %}
 </section>
 </div>
-{% if loan_access %}<section class="panel"><div class="heading"><h2>Loans</h2>{% if write_sales %}<a href="loan/">Add loan</a>{% endif %}</div>{% for l in loans %}<details><summary>{{ l.lender }} · {{ l.status }} · {{ l.reference }}</summary><p>Applied ₹{{ l.applied }}{% if l.application_date %} on {{ l.application_date }}{% endif %}
+{% if loan_access and own_scope %}<section class="panel"><div class="heading"><h2>Loans</h2>{% if write_sales %}<a href="loan/">Add loan</a>{% endif %}</div>{% for l in loans %}<details><summary>{{ l.lender }} · {{ l.status }} · {{ l.reference }}</summary><p>Applied ₹{{ l.applied }}{% if l.application_date %} on {{ l.application_date }}{% endif %}
         · Sanctioned {% if l.sanctioned != None %}₹{{ l.sanctioned }}{% else %}—{% endif %}{% if l.sanction_date %} on {{ l.sanction_date }}{% endif %}
         · Disbursed {{ l.disbursement_date|default_if_none:"—" }}</p><p>{{ l.notes }}</p>{% for event in l.changes %}<p>{{ event.at }} · {{ event.after.status }} · {{ event.actor }}</p>{% endfor %}
 {% for doc in l.document_set.all %}<a href="/files/{{ doc.pk }}/">{{ doc.title }}</a>{% endfor %}{% if write_sales %}<a href="loan/{{ l.pk }}/">Update loan</a>{% include "attachment.html" with kind="loan" %}{% endif %}</details>{% endfor %}</section>{% endif %}{% include "events.html" %}{% endblock %}

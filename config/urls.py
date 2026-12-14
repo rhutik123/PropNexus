@@ -4,11 +4,12 @@ from django.urls import path
 from crm import views as v, documents as d, workforce as w, accounts as a, reports as r
 
 from crm import setup
+
 urlpatterns = [
-    path("settings/",setup.settings_home,name="settings_home"),
-    path("settings/unlock/<int:pk>/",setup.unlock,name="unlock"),
-    path("settings/<str:module>/",setup.configure,name="configure"),
-    path("settings/<str:module>/<int:pk>/",setup.configure,name="configure_edit"),
+    path("settings/", setup.settings_home, name="settings_home"),
+    path("settings/unlock/<int:pk>/", setup.unlock, name="unlock"),
+    path("settings/<str:module>/", setup.configure, name="configure"),
+    path("settings/<str:module>/<int:pk>/", setup.configure, name="configure_edit"),
     path("views/<str:module>/", v.save_view, name="save_view"),
     path("", v.home, name="home"),
     path("setup/", admin.site.urls),
@@ -37,7 +38,7 @@ urlpatterns = [
         {"kind": "activity"},
         name="edit_activity",
     ),
-    path("inventory/fields/",v.flat_fields,name="flat_fields"),
+    path("inventory/fields/", v.flat_fields, name="flat_fields"),
     path("inventory/", v.inventory, name="inventory"),
     path("inventory/new/", v.edit_flat, name="new_flat"),
     path("inventory/import/", v.import_flats, name="import_flats"),

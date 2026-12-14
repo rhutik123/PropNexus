@@ -13,6 +13,17 @@ def require(condition):
         raise PermissionDenied
 
 
+def revoke_sessions(employee, keep=None):
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+
+    for session in Session.objects.filter(expire_date__gt=timezone.now()).exclude(
+        session_key=keep
+    ):
+        if session.get_decoded().get("_auth_user_id") == str(employee.pk):
+            session.delete()
+
+
 def admin(user):
     return user.is_superuser
 
@@ -39,20 +50,27 @@ def flats(user):
     )
 
 
-def personnel(user,grant):
+def personnel(user, grant):
     if admin(user):
         return Employee.objects.all()
-    require(getattr(user,grant))
+    require(getattr(user, grant))
     return user.managed_people.exclude(pk=user.pk).filter(is_superuser=False)
 
-def can_decide(user,record):
-    return admin(user) or (user.approve_bookings and record.creator_id!=user.pk and record.lead.owner_id!=user.pk and sites(user).filter(pk=record.lead.site_id).exists())
 
-def bookings(user):
-    scope=Q(lead__in=leads(user)) if admin(user) or user.sales else Q(pk__in=[])
+def can_decide(user, record):
+    return admin(user) or (
+        user.approve_bookings
+        and record.creator_id != user.pk
+        and record.lead.owner_id != user.pk
+        and sites(user).filter(pk=record.lead.site_id).exists()
+    )
+
+
+def bookings(user, include_reviews=True):
+    scope = Q(lead__in=leads(user)) if admin(user) or user.sales else Q(pk__in=[])
     require(admin(user) or user.sales or user.approve_bookings)
-    if user.approve_bookings:
-        scope |= Q(lead__site__in=sites(user),state="Pending approval")
+    if include_reviews and user.approve_bookings:
+        scope |= Q(lead__site__in=sites(user), state="Pending approval")
 
     return Booking.objects.select_related(
         "flat", "lead__site__project", "lead__customer", "lead__owner"
@@ -127,18 +145,24 @@ class AccessMiddleware:
 
         if isinstance(exception, ValidationError):
             from . import workforce
+
             route = request.resolver_match.url_name
             if route in ("decide", "bulk_review"):
                 return workforce.review(request, exception.messages)
             if route == "payroll":
                 return workforce.payroll(request, exception.messages)
-            destinations = {"import_flats":"/inventory/", "extract":"/bills/"}
+            destinations = {"import_flats": "/inventory/", "extract": "/bills/"}
             url = destinations.get(route, request.get_full_path())
             if route == "attach":
                 url = "/bookings/%s/" % request.resolver_match.kwargs["pk"]
             if route == "merge":
                 url = "/leads/%s/" % request.resolver_match.kwargs["pk"]
-            return render(request,"invalid.html",{"errors":exception.messages,"return_url":url},status=400)
+            return render(
+                request,
+                "invalid.html",
+                {"errors": exception.messages, "return_url": url},
+                status=400,
+            )
         if isinstance(exception, (ValueError, OverflowError)):
             return HttpResponseBadRequest("Invalid number, date or record ID.")
         return None

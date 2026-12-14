@@ -19,7 +19,9 @@ def maintain():
         try:
             call_command("expire_reservations")
             today = timezone.localdate().strftime("%Y%m%d")
-            if not any((settings.BASE_DIR / "backups").glob(f"propnexus-{today}-*.zip")):
+            if not any(
+                (settings.BASE_DIR / "backups").glob(f"propnexus-{today}-*.zip")
+            ):
                 call_command("snapshot_crm")
         except Exception:
             logging.exception("Local maintenance failed")

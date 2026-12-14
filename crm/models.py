@@ -32,15 +32,24 @@ class Named(models.Model):
 
 
 def validate_schema(fields):
-    if not isinstance(fields,dict):
+    if not isinstance(fields, dict):
         raise ValidationError("Enter a set of named fields.")
-    for name,kind in fields.items():
-        choices = isinstance(kind,list) and kind and all(isinstance(c,str) and c.strip() for c in kind)
-        if not name.strip() or not (choices or kind in ("text","long","number","date","currency","boolean")):
+    for name, kind in fields.items():
+        choices = (
+            isinstance(kind, list)
+            and kind
+            and all(isinstance(c, str) and c.strip() for c in kind)
+        )
+        if not name.strip() or not (
+            choices or kind in ("text", "long", "number", "date", "currency", "boolean")
+        ):
             raise ValidationError("Check field names and types.")
 
+
 class Project(Named):
-    flat_fields = models.JSONField(default=dict,blank=True,validators=[validate_schema])
+    flat_fields = models.JSONField(
+        default=dict, blank=True, validators=[validate_schema]
+    )
     code = models.SlugField(unique=True)
     address = models.TextField(blank=True)
     description = models.TextField(blank=True)
@@ -72,9 +81,10 @@ class Project(Named):
             ):
                 raise ValidationError("Enter lists of text values.")
         from datetime import date
+
         for day in self.holidays:
             try:
-                if date.fromisoformat(day).isoformat()!=day:
+                if date.fromisoformat(day).isoformat() != day:
                     raise ValueError
             except ValueError:
                 raise ValidationError("Enter holidays as YYYY-MM-DD.")
@@ -114,10 +124,18 @@ class Floor(Named):
 
 
 class Employee(AbstractUser):
-    approve_bookings = models.BooleanField(default=False,help_text="Decide other employees’ pending requests at assigned sites.")
+    approve_bookings = models.BooleanField(
+        default=False,
+        help_text="Decide other employees’ pending requests at assigned sites.",
+    )
     review_attendance = models.BooleanField(default=False)
     manage_payroll = models.BooleanField(default=False)
-    managed_people = models.ManyToManyField("self",symmetrical=False,blank=True,help_text="Employees covered by attendance review and payroll permissions.")
+    managed_people = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        blank=True,
+        help_text="Employees covered by attendance review and payroll permissions.",
+    )
     sales = models.BooleanField(default=False)
     accounts = models.BooleanField(default=False)
     attendance = models.BooleanField(default=False)
@@ -143,7 +161,9 @@ class Employee(AbstractUser):
 
 
 class Audit(models.Model):
-    export_key = models.CharField(max_length=64, null=True,db_index=True,editable=False)
+    export_key = models.CharField(
+        max_length=64, null=True, db_index=True, editable=False
+    )
     at = models.DateTimeField(auto_now_add=True)
     actor = models.ForeignKey(Employee, on_delete=models.PROTECT, null=True)
     entity = models.CharField(max_length=64)

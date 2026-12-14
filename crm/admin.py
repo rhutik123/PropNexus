@@ -1,7 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from django.contrib.sessions.models import Session
-from django.utils import timezone
+from .security import revoke_sessions
 from .models import (
     Employee,
     Project,
@@ -47,12 +46,7 @@ class LoggedAdmin(admin.ModelAdmin):
             before=form.audit_before,
         )
         if isinstance(obj, Employee):
-            for session in Session.objects.filter(expire_date__gt=timezone.now()):
-                if (
-                    session.get_decoded().get("_auth_user_id") == str(obj.pk)
-                    and session.session_key != request.session.session_key
-                ):
-                    session.delete()
+            revoke_sessions(obj, request.session.session_key)
 
     def get_readonly_fields(self, request, obj=None):
         if obj and isinstance(obj, (Site, Tower, Floor)):
@@ -106,7 +100,10 @@ class StaffAdmin(LoggedAdmin, UserAdmin):
                 "attendance",
                 "projects",
                 "sites",
-                "approve_bookings","manage_payroll","review_attendance","managed_people",
+                "approve_bookings",
+                "manage_payroll",
+                "review_attendance",
+                "managed_people",
                 "team_access",
                 "edit_sales",
                 "see_prices",
@@ -127,7 +124,7 @@ class StaffAdmin(LoggedAdmin, UserAdmin):
         ("Profile", {"fields": ("first_name", "last_name", "email")}),
         access,
     )
-    filter_horizontal = ("projects", "sites","managed_people")
+    filter_horizontal = ("projects", "sites", "managed_people")
 
     def save_model(self, request, obj, form, change):
         obj.is_staff = obj.is_superuser

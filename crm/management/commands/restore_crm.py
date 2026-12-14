@@ -9,7 +9,9 @@ from crm.models import Employee, Project, Customer, Category, Stage, Audit, Bill
 
 
 class Command(BaseCommand):
-    help = "Restore a trusted PropNexus archive into a freshly migrated, empty instance."
+    help = (
+        "Restore a trusted PropNexus archive into a freshly migrated, empty instance."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("archive")
@@ -27,7 +29,11 @@ class Command(BaseCommand):
                 tempfile.TemporaryDirectory() as directory,
                 transaction.atomic(),
             ):
-                manifest = "propnexus.json" if "propnexus.json" in source.namelist() else "estate.json"
+                manifest = (
+                    "propnexus.json"
+                    if "propnexus.json" in source.namelist()
+                    else "estate.json"
+                )
                 fixture = Path(directory) / manifest
                 fixture.write_bytes(source.read(manifest))
                 for name in source.namelist():

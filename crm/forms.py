@@ -15,8 +15,9 @@ class Timestamp(forms.DateTimeInput):
         super().__init__(format="%Y-%m-%dT%H:%M")
 
 
-def custom_fields(form,schema,values):
+def custom_fields(form, schema, values):
     import hashlib
+
     custom = {}
     for name, kind in schema.items():
         key = "custom_" + hashlib.sha256(name.encode()).hexdigest()[:20]
@@ -29,9 +30,7 @@ def custom_fields(form,schema,values):
         elif kind == "date":
             field = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
         elif kind == "boolean":
-            field = forms.ChoiceField(
-                choices=[("", "—"), ("Yes", "Yes"), ("No", "No")]
-            )
+            field = forms.ChoiceField(choices=[("", "—"), ("Yes", "Yes"), ("No", "No")])
         else:
             field = forms.CharField(
                 widget=forms.Textarea if kind == "long" else forms.TextInput
@@ -43,29 +42,36 @@ def custom_fields(form,schema,values):
         custom[key] = name
     return custom
 
+
 class FlatForm(forms.ModelForm):
-    def __init__(self,*args,floor=None,**kwargs):
-        super().__init__(*args,**kwargs)
+    def __init__(self, *args, floor=None, **kwargs):
+        super().__init__(*args, **kwargs)
         if not self.instance.pk:
-            self.fields["floor"].widget.attrs.update({"hx-get":"/inventory/fields/","hx-target":"#flat-fields","hx-trigger":"change"})
+            self.fields["floor"].widget.attrs.update(
+                {
+                    "hx-get": "/inventory/fields/",
+                    "hx-target": "#flat-fields",
+                    "hx-trigger": "change",
+                }
+            )
         self.custom = {}
         if floor:
             schema = dict(floor.tower.site.project.flat_fields)
             for label in self.instance.features:
-                schema.setdefault(label,"text")
-            self.custom = custom_fields(self,schema,self.instance.features)
+                schema.setdefault(label, "text")
+            self.custom = custom_fields(self, schema, self.instance.features)
 
     def clean(self):
         data = super().clean()
-        for key,name in self.custom.items():
+        for key, name in self.custom.items():
             if key in self.data:
-                value=data.get(key)
+                value = data.get(key)
                 self.instance.features[name] = "" if value is None else str(value)
         return data
 
     class Meta:
         model = Flat
-        exclude = ("status", "reason","features")
+        exclude = ("status", "reason", "features")
 
 
 class CustomerForm(forms.ModelForm):

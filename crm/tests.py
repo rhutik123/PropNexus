@@ -290,3 +290,192 @@ class Workflows(TestCase):
             transition(actor, record.pk, action, reason="Closed")
             self.flat.refresh_from_db()
             self.assertEqual(self.flat.status, "Available")
+
+    def test_recover_context(self):
+        b = hold(self.sales, self.lead.pk, self.flat.pk)
+        self.project.required_documents = ["PAN"]
+        self.project.save()
+        result = self.client.post(
+            f"/bookings/{b.pk}/",
+            dict(action="submit", terms="Keep this draft", price="345"),
+        )
+        self.assertContains(result, "Keep this draft", status_code=400)
+        self.assertContains(result, "PAN", status_code=400)
+        self.client.force_login(self.admin)
+        path = f"/payroll/?employee={self.sales.pk}&month=2026-02"
+        self.assertContains(
+            self.client.post(
+                path, dict(action="draft", adjustment=5, reason="Keep reason")
+            ),
+            "Keep reason",
+            status_code=400,
+        )
+        result = self.client.post(
+            f"/review/{self.sales.pk}/",
+            dict(date="2026-02-02", status="Absent", overtime_minutes=35),
+        )
+        self.assertContains(result, 'value="35"', status_code=400)
+        self.assertContains(result, "Daily attendance review", status_code=400)
+
+    def test_attendance_entry(self):
+        self.account.attendance = True
+        self.account.set_password("Accounts-Test-443!")
+        self.account.save()
+        self.client.logout()
+        credentials = dict(username="accounts", password="Accounts-Test-443!")
+        self.assertContains(
+            self.client.post("/login/sales/", credentials), "Choose a workspace"
+        )
+        self.assertRedirects(
+            self.client.post("/login/attendance/", credentials), "/attendance/"
+        )
+
+    def test_holidays(self):
+        self.project.holidays = ["2026-01-30"]
+        self.project.save()
+        Policy.objects.create(
+            employee=self.sales, effective=date(2026, 1, 30), basis="Daily", rate=100
+        )
+        rows, total = calculate(self.sales, date(2026, 1, 1))
+        self.assertEqual(total, 100)
+        self.assertEqual(rows[0]["status"], "Project holiday")
+        Day.objects.create(
+            employee=self.sales,
+            date=date(2026, 1, 30),
+            status="Absent",
+            reviewer=self.admin,
+        )
+        self.assertEqual(calculate(self.sales, date(2026, 1, 1))[1], 0)
+
+    def test_delegation(self):
+        manager = Employee.objects.create_user(
+            "delegate",
+            approve_bookings=True,
+            review_attendance=True,
+            manage_payroll=True,
+            change_password=False,
+        )
+        b = hold(self.sales, self.lead.pk, self.flat.pk)
+        transition(self.sales, b.pk, "submit", terms="Ready")
+        self.client.force_login(manager)
+        path = f"/bookings/{b.pk}/"
+        self.assertEqual(self.client.get(path).status_code, 404)
+        manager.sites.add(self.site)
+        self.assertContains(self.client.get(path), "Approve booking")
+        self.assertRedirects(
+            self.client.post(path, dict(action="approve")), "/bookings/"
+        )
+        manager.managed_people.add(self.sales)
+        self.assertContains(self.client.get("/review/"), "agent")
+        self.assertEqual(
+            self.client.get(f"/payroll/?employee={self.account.pk}").status_code, 404
+        )
+        self.assertEqual(
+            self.client.get(f"/payroll/?employee={self.sales.pk}").status_code, 200
+        )
+        self.assertEqual(self.client.get("/settings/").status_code, 403)
+
+    def test_reports_downloads(self):
+        self.client.force_login(self.admin)
+        for i in range(2):
+            self.assertEqual(self.client.get("/export/leads/").status_code, 200)
+        self.assertEqual(Audit.objects.filter(action="Export").count(), 1)
+        result = self.client.get("/export/leads/?end=2000-01-01")
+        self.assertNotIn(b"Priya", result.content)
+        self.assertTrue(self.client.post("/export/pdf/").content.startswith(b"%PDF"))
+        self.client.force_login(self.sales)
+        self.assertEqual(self.client.post("/export/pdf/").status_code, 403)
+
+    def test_correction(self):
+        b = hold(self.sales, self.lead.pk, self.flat.pk)
+        self.client.force_login(self.admin)
+        data = dict(target="Blocked", expected="On hold", booking_id=b.pk)
+        path = f"/inventory/{self.flat.pk}/"
+        self.assertEqual(self.client.post(path, data).status_code, 400)
+        self.assertRedirects(
+            self.client.post(path, dict(data, reason="Site maintenance")), path
+        )
+        b.refresh_from_db()
+        self.assertEqual(b.state, "Cancelled")
+        self.flat.refresh_from_db()
+        self.assertEqual(self.flat.status, "Blocked")
+
+    def test_setup_and_attributes(self):
+        self.client.force_login(self.admin)
+        data = dict(
+            name="New Site",
+            code="new",
+            working_days="12345",
+            close_time="18:00",
+            hold_hours="24",
+            flat_fields="Facing = East | West",
+            status="Active",
+            active="on",
+        )
+        self.assertRedirects(
+            self.client.post("/settings/projects/0/", data), "/settings/projects/"
+        )
+        self.project.flat_fields = {"Facing": ["East", "West"]}
+        self.project.save()
+        self.assertContains(
+            self.client.get("/inventory/fields/", {"floor": self.flat.floor_id}),
+            "Facing",
+        )
+        employee = dict(
+            username="newstaff",
+            password1="Temp-Value-15773",
+            password2="Temp-Value-15773",
+            sales="on",
+            is_active="on",
+            change_password="on",
+        )
+        self.assertRedirects(
+            self.client.post("/settings/employees/0/", employee), "/settings/employees/"
+        )
+        self.assertTrue(
+            Employee.objects.get(username="newstaff").check_password(
+                employee["password1"]
+            )
+        )
+
+    def test_background_ocr(self):
+        from unittest.mock import patch
+        from django.core.management import call_command
+
+        self.client.force_login(self.account)
+        data = dict(project=self.project.pk, site=self.site.pk, file=photo(), ocr="on")
+        self.assertEqual(
+            self.client.post(
+                f"/bills/new/?category={Category.objects.first().pk}", data
+            ).status_code,
+            302,
+        )
+        self.assertTrue(Document.objects.get().ocr_requested)
+        with patch("rapidocr.RapidOCR", side_effect=RuntimeError):
+            call_command("process_ocr")
+        doc = Document.objects.get()
+        self.assertFalse(doc.ocr_requested)
+        self.assertTrue(doc.file.storage.exists(doc.file.name))
+
+    def test_lockout_management(self):
+        from axes.models import AccessAttempt
+        from django.conf import settings
+
+        c = Client(REMOTE_ADDR="127.0.0.51")
+        for _ in range(settings.AXES_FAILURE_LIMIT):
+            c.post("/login/", dict(username=self.sales.username, password="invalid"))
+        attempt = AccessAttempt.objects.filter(username=self.sales.username).first()
+        self.assertIsNotNone(attempt)
+        self.assertEqual(self.client.get("/settings/").status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get("/settings/"), "Unlock")
+        self.assertRedirects(
+            self.client.post(
+                f"/settings/unlock/{attempt.pk}/", {"dimension": "username"}
+            ),
+            "/settings/",
+        )
+        self.assertFalse(
+            AccessAttempt.objects.filter(username=self.sales.username).exists()
+        )
+        self.assertTrue(Audit.objects.filter(action="Unlock").exists())

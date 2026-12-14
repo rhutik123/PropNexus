@@ -14,7 +14,9 @@ class Command(BaseCommand):
     def handle(self, **options):
         folder = settings.BASE_DIR / "backups"
         folder.mkdir(mode=0o700, exist_ok=True)
-        target = folder / timezone.localtime().strftime("propnexus-%Y%m%d-%H%M%S-%f.zip")
+        target = folder / timezone.localtime().strftime(
+            "propnexus-%Y%m%d-%H%M%S-%f.zip"
+        )
         temp = target.with_suffix(".partial")
         try:
             with zipfile.ZipFile(temp, "x", zipfile.ZIP_DEFLATED) as archive:

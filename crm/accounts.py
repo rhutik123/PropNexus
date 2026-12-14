@@ -19,13 +19,22 @@ def signin(request, role="sales"):
         user = form.get_user()
         if (
             user.is_superuser
-            or (role=="admin" and (user.approve_bookings or user.review_attendance or user.manage_payroll))
+            or (
+                role == "admin"
+                and (
+                    user.approve_bookings
+                    or user.review_attendance
+                    or user.manage_payroll
+                )
+            )
             or (role == "accounts" and user.accounts)
             or (role == "sales" and user.sales)
             or (role == "attendance" and user.attendance)
         ):
             login(request, user)
-            return redirect({"accounts":"bills","attendance":"attendance"}.get(role,"home"))
+            return redirect(
+                {"accounts": "bills", "attendance": "attendance"}.get(role, "home")
+            )
         form.add_error(None, "Choose a workspace assigned to your account.")
     return render(request, "login.html", {"form": form, "role": role})
 
@@ -45,9 +54,9 @@ def password(request):
 def mfa(request):
     require(request.user.is_superuser)
     devices = TOTPDevice.objects.filter(user=request.user)
-    device = devices.order_by("-confirmed","id").first()
+    device = devices.order_by("-confirmed", "id").first()
     if device is None:
-        device = devices.create(user=request.user,name="PropNexus",confirmed=False)
+        device = devices.create(user=request.user, name="PropNexus", confirmed=False)
     if request.method == "POST":
         if device.verify_token(request.POST.get("token", "")):
             device.confirmed = True

@@ -76,7 +76,7 @@ def store_file(request, parent, title):
         file=upload,
         uploader=request.user,
         digest=digest,
-        ocr_requested=isinstance(parent,Bill) and bool(request.POST.get("ocr")),
+        ocr_requested=isinstance(parent, Bill) and bool(request.POST.get("ocr")),
     )
     audit(request.user, document, "Uploaded")
     return document
@@ -89,7 +89,9 @@ def document_access(user, doc):
         if doc.loan_id:
             require(admin(user) or user.see_loans)
         require(
-            bookings(user).filter(pk=doc.booking_id or doc.loan.booking_id).exists()
+            bookings(user, include_reviews=not doc.loan_id)
+            .filter(pk=doc.booking_id or doc.loan.booking_id)
+            .exists()
         )
 
 
@@ -105,8 +107,8 @@ def download(request, pk):
 
 
 def evidence(request, pk):
-    allowed = personnel(request.user,"review_attendance")
-    punch = get_object_or_404(Punch, pk=pk,day__employee__in=allowed)
+    allowed = personnel(request.user, "review_attendance")
+    punch = get_object_or_404(Punch, pk=pk, day__employee__in=allowed)
     audit(request.user, punch, "Viewed evidence")
     return FileResponse(punch.photo.open(), content_type="image/jpeg")
 
@@ -116,7 +118,7 @@ def evidence(request, pk):
 def attach(request, pk, kind):
     user = request.user
     editable(user)
-    booking = get_object_or_404(bookings(user), pk=pk)
+    booking = get_object_or_404(bookings(user, include_reviews=False), pk=pk)
     Flat.objects.select_for_update().get(pk=booking.flat_id)
     booking.refresh_from_db()
     if kind == "loan":
@@ -147,7 +149,7 @@ class BillForm(forms.ModelForm):
             else Project.objects.all()
         )
         self.fields["site"].queryset = sites(user)
-        self.custom = custom_fields(self,category.fields,self.instance.metadata)
+        self.custom = custom_fields(self, category.fields, self.instance.metadata)
 
     def clean(self):
         data = super().clean()
@@ -243,12 +245,15 @@ def extract(request, pk):
     user = request.user
     require(admin(user) or (user.accounts and user.edit_bills))
     doc = get_object_or_404(Document, pk=pk, bill__in=bills(user))
-    if not extract_document(doc,user):
-        messages.warning(request,"Extraction unavailable. Original saved. Enter the fields manually.")
-    return redirect("bill",doc.bill_id)
+    if not extract_document(doc, user):
+        messages.warning(
+            request,
+            "Extraction unavailable. Original saved. Enter the fields manually.",
+        )
+    return redirect("bill", doc.bill_id)
 
 
-def extract_document(doc,user):
+def extract_document(doc, user):
     try:
         import pymupdf
         from rapidocr import RapidOCR
@@ -278,16 +283,16 @@ def extract_document(doc,user):
             text = recognize(doc.file.path)
         if not text.strip():
             raise ValueError
-        extracted=text[:30000].replace(chr(0),"")
+        extracted = text[:30000].replace(chr(0), "")
     except Exception:
-        extracted=""
+        extracted = ""
     with transaction.atomic():
-        current=Document.objects.select_for_update().get(pk=doc.pk)
+        current = Document.objects.select_for_update().get(pk=doc.pk)
         if not user and not current.ocr_requested:
             return False
         if extracted:
-            current.extracted=extracted
-        current.ocr_requested=False
-        current.save(update_fields=["extracted","ocr_requested"])
-        audit(user,current,"Extracted text" if extracted else "OCR unavailable")
+            current.extracted = extracted
+        current.ocr_requested = False
+        current.save(update_fields=["extracted", "ocr_requested"])
+        audit(user, current, "Extracted text" if extracted else "OCR unavailable")
     return bool(extracted)
