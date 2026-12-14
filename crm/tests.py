@@ -203,6 +203,37 @@ class Workflows(TestCase):
         self.assertEqual(self.flat.status, "Available")
         self.assertEqual(Booking.objects.get().state, "Expired")
 
+    def test_advanced_admin_directory_and_access(self):
+        for path in ("/setup/", "/setup/crm/employee/", "/setup/crm/project/add/"):
+            self.assertEqual(self.client.get(path).status_code, 403)
+        self.client.force_login(self.admin)
+        home = self.client.get("/setup/")
+        self.assertContains(home, "Advanced administration")
+        self.assertContains(home, 'data-theme-mode="dark"')
+        self.assertContains(home, 'href="/setup/crm/project/add/"')
+        self.assertContains(home, 'href="/setup/crm/policy/"')
+        self.assertNotContains(home, 'href="/setup/crm/audit/add/"')
+        for app in home.context["app_list"]:
+            for model in app["models"]:
+                if model["admin_url"]:
+                    self.assertContains(home, f'href="{model["admin_url"]}"')
+        employee = self.client.get(f"/setup/crm/employee/{self.sales.pk}/change/")
+        self.assertContains(employee, "Assigned properties")
+        self.assertContains(employee, "Attendance and payroll")
+        self.assertContains(employee, 'name="managed_people"')
+        popup = self.client.get("/setup/crm/site/add/?_popup=1")
+        self.assertNotContains(popup, 'id="open-tools"')
+        self.assertContains(popup, 'name="_popup"')
+
+    def test_admin_search_filters_and_history(self):
+        self.client.force_login(self.admin)
+        results = self.client.get("/setup/crm/project/", {"q": "lake"})
+        self.assertEqual(list(results.context["cl"].result_list), [self.project])
+        results = self.client.get("/setup/crm/employee/", {"sales__exact": "1"})
+        self.assertEqual(list(results.context["cl"].result_list), [self.sales])
+        history = self.client.get(f"/setup/crm/employee/{self.sales.pk}/history/")
+        self.assertContains(history, 'id="setup-tools"')
+
     def test_audit_log_is_read_only_and_admin_only(self):
         event = Audit.objects.create(
             actor=self.sales, action="Update", entity="flat", record="804",

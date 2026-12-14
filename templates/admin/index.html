@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% load log %}
+{% block bodyclass %}setup-home{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+    <div class="pn-row setup-title">
+        <h1>{% if app_label %}{{ title }}{% else %}Advanced administration{% endif %}</h1>
+        <input type="search" class="tool-search" aria-label="Search administration tools" placeholder="Search tools">
+    </div>
+    {% include "admin/tool_groups.html" with apps=app_list %}
+{% endblock %}
+{% block sidebar %}
+    {% get_admin_log 6 as recent for_user user %}
+    <section class="pn-recent">
+        <div class="pn-row"><h2>My recent changes</h2><a href="/audit/">View audit log</a></div>
+        {% for entry in recent %}
+            <div class="pn-row">
+                <div>
+                    {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}
+                    {% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}
+                    <small>{{ entry.content_type.name|capfirst }} · {{ entry.get_action_flag_display }}</small>
+                </div>
+                <time>{{ entry.action_time|date:"j M Y · g:i a" }}</time>
+            </div>
+        {% empty %}<p>Your recent changes in advanced administration will appear here.</p>{% endfor %}
+    </section>
+{% endblock %}

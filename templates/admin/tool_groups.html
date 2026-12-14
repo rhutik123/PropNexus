@@ -1,0 +1,21 @@
+{% load administration %}
+<div class="tool-groups">
+    {% for group, tools in apps|admin_groups %}
+        <section>
+            <h2>{{ group }}</h2>
+            {% for model, label, icon in tools %}
+                <div class="tool-row" data-keywords="{{ model.name }} {{ group }}">
+                    <a href="{{ model.admin_url|default:model.add_url }}"{% if model.admin_url and model.admin_url in request.path %} aria-current="location"{% endif %}>
+                        {% include "glyph.html" with icon=icon %}{{ label }}
+                    </a>
+                    {% if model.add_url and model.admin_url and not compact %}
+                        <a class="tool-add" href="{{ model.add_url }}" aria-label="Add to {{ label }}" title="Add to {{ label }}">
+                            {% include "glyph.html" with icon="plus" %}
+                        </a>
+                    {% else %}{% include "glyph.html" with icon="arrow" %}{% endif %}
+                </div>
+            {% endfor %}
+        </section>
+    {% endfor %}
+    <p hidden class="no-tools">No matching tools.</p>
+</div>

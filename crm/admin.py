@@ -17,7 +17,8 @@ from .security import snapshot, audit
 
 admin.site.site_header = "PropNexus / Administration"
 admin.site.site_title = "PropNexus"
-admin.site.index_title = "Company setup"
+admin.site.index_title = "Advanced administration"
+admin.site.enable_nav_sidebar = False
 admin.site.has_permission = lambda request: (
     request.user.is_active and request.user.is_superuser
 )
@@ -89,41 +90,28 @@ class StaffAdmin(LoggedAdmin, UserAdmin):
         "attendance",
         "is_superuser",
     )
+    list_filter = (*UserAdmin.list_filter, "sales", "accounts", "attendance")
     access = (
-        "Workspace access",
-        {
-            "fields": (
-                "is_superuser",
-                "is_active",
-                "change_password",
-                "sales",
-                "accounts",
-                "attendance",
-                "projects",
-                "sites",
-                "approve_bookings",
-                "manage_payroll",
-                "review_attendance",
-                "managed_people",
-                "team_access",
-                "edit_sales",
-                "see_prices",
-                "manage_holds",
-                "see_loans",
-                "create_leads",
-                "reserve_flats",
-                "submit_bookings",
-                "edit_bills",
-                "archive_bills",
-                "company_bills",
-                "export",
-            )
-        },
+        ("Account and workspaces", {"fields": (
+            "is_superuser", "is_active", "change_password", "sales", "accounts", "attendance",
+        )}),
+        ("Assigned properties", {"fields": ("projects", "sites")}),
+        ("Sales and bookings", {"fields": (
+            "team_access", "edit_sales", "create_leads", "see_prices", "reserve_flats",
+            "manage_holds", "see_loans", "submit_bookings", "approve_bookings",
+        )}),
+        ("Bills and exports", {"fields": (
+            "edit_bills", "archive_bills", "company_bills", "export",
+        )}),
+        ("Attendance and payroll", {"fields": (
+            "review_attendance", "manage_payroll", "managed_people",
+        )}),
     )
-    fieldsets = (UserAdmin.fieldsets[0], UserAdmin.fieldsets[1], access)
-    add_fieldsets = UserAdmin.add_fieldsets + (
+    fieldsets = (*UserAdmin.fieldsets[:2], *access)
+    add_fieldsets = (
+        *UserAdmin.add_fieldsets,
         ("Profile", {"fields": ("first_name", "last_name", "email")}),
-        access,
+        *access,
     )
     filter_horizontal = ("projects", "sites", "managed_people")
 
@@ -135,6 +123,8 @@ class StaffAdmin(LoggedAdmin, UserAdmin):
 @admin.register(Policy)
 class PolicyAdmin(LoggedAdmin):
     list_display = ("employee", "effective", "basis", "rate", "start", "end")
+    search_fields = ("employee__username", "employee__first_name", "employee__last_name")
+    list_filter = ("basis", "effective")
 
     def has_change_permission(self, request, obj=None):
         return False
@@ -163,4 +153,41 @@ class AuditAdmin(admin.ModelAdmin):
         return False
 
 
-admin.site.register([Project, Site, Tower, Floor, Stage, Category], LoggedAdmin)
+class NamedAdmin(LoggedAdmin):
+    list_display = ("name", "active")
+    search_fields = ("name",)
+    list_filter = ("active",)
+
+
+@admin.register(Project)
+class ProjectAdmin(NamedAdmin):
+    list_display = ("name", "code", "status", "hold_hours", "active")
+    search_fields = ("name", "code", "address")
+
+
+@admin.register(Site)
+class SiteAdmin(NamedAdmin):
+    list_display = ("name", "project", "active")
+    search_fields = ("name", "project__name")
+
+
+@admin.register(Tower)
+class TowerAdmin(NamedAdmin):
+    list_display = ("name", "site", "active")
+    search_fields = ("name", "site__name", "site__project__name")
+    list_select_related = ("site__project",)
+
+
+@admin.register(Floor)
+class FloorAdmin(NamedAdmin):
+    list_display = ("name", "tower", "active")
+    search_fields = ("name", "tower__name", "tower__site__name", "tower__site__project__name")
+    list_select_related = ("tower__site__project",)
+
+
+@admin.register(Stage)
+class StageAdmin(NamedAdmin):
+    list_display = ("name", "position", "active")
+
+
+admin.site.register(Category, NamedAdmin)

@@ -65,3 +65,6 @@ Refreshed bill lists, uploads and version details, grouped settings and access f
 
 ## Modernize sign-in, password changes and authenticator setup
 Added an illustrated workspace selector, accessible password reveal controls, dedicated password and lockout screens, and distinct enrollment, verification and verified-session views. Setup supports QR and manual key entry. All 32 Django tests passed. Checked both themes in Chrome at seven widths from 320 to 1360 px using temporary accounts, including enrollment, code reuse rejection and required password changes.
+
+## Modernize advanced administration with searchable tools and responsive forms
+Grouped 14 permission-aware tools, added shared theme controls, improved employee fieldsets and added search and filters for property and payroll lists. Mobile tables use labeled cards and collapsible sorting and filters. All 34 Django tests passed. Checked 24 administration links and related pages at seven Chrome widths in isolated tests, including form validation, creation, updates, property assignment controls and change history.

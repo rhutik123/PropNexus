@@ -1,8 +1,50 @@
 {% extends "admin/base.html" %}
 {% load static %}
 {% block title %}{{ title }} · PropNexus{% endblock %}
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'setup.css' %}">{% endblock %}
-{% block branding %}
-<div id="site-name"><a href="/">PropNexus</a> · <a href="/setup/">Setup</a></div>
+{% block dark-mode-vars %}
+    <link rel="icon" href="{% static 'mark.svg' %}">
+    <script src="{% static 'theme.js' %}"></script>
 {% endblock %}
-{% block nav-global %}<a href="/settings/">Company settings</a>{% endblock %}
+{% block responsive %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'setup.css' %}">
+    <script defer src="{% static 'setup.js' %}"></script>
+{% endblock %}
+{% block content_title %}
+    {% if cl %}
+        <div class="pn-row list-title"><h1>{{ cl.opts.verbose_name_plural|capfirst }} <span>{{ cl.result_count }}</span></h1></div>
+    {% else %}{{ block.super }}{% endif %}
+{% endblock %}
+{% block header %}
+    {% include "icons.html" %}
+    <header id="header">
+        <a class="pn-brand" href="{% url 'admin:index' %}">
+            <img src="{% static 'mark.svg' %}" width="34" height="34" alt="">PropNexus<span>.</span>
+        </a>
+        <nav class="setup-links" aria-label="Administration">
+        <button id="open-tools" class="pn-control" type="button" aria-haspopup="dialog" aria-controls="setup-tools">
+            {% include "glyph.html" with icon="home" %}All tools
+        </button>
+        <a class="pn-return" href="/settings/">{% include "glyph.html" with icon="settings_home" %}Company settings</a>
+        <a class="pn-return" href="/">{% include "glyph.html" with icon="out" %}Back to CRM</a>
+        </nav>
+        {% include "theme.html" %}
+        <details class="pn-profile">
+            <summary aria-label="Account for {{ user.username }}">{{ user.username|first|upper }}</summary>
+            <div>
+                <strong>{{ user.username }}</strong>
+                <a href="/password/">Change password</a>
+                <a href="/mfa/">Authenticator</a>
+                <form method="post" action="/logout/">{% csrf_token %}<button class="pn-control">Sign out</button></form>
+            </div>
+        </details>
+    </header>
+    <dialog id="setup-tools" aria-label="All administration tools">
+        <div class="pn-row">
+            <a href="{% url 'admin:index' %}">Advanced administration</a>
+            <button type="button" aria-label="Close tools" class="pn-control">×</button>
+        </div>
+        <input type="search" class="tool-search" aria-label="Find a tool" placeholder="Find a tool" autofocus>
+        {% include "admin/tool_groups.html" with apps=available_apps compact=True %}
+    </dialog>
+{% endblock %}
