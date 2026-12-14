@@ -1,17 +1,26 @@
-{% extends "base.html" %}{% block content %}
-<div class="heading"><div><p class="kicker">{{ now|date:"D, j M · g:i a" }}</p><h1>{% if is_admin %}Admin{% else %}Sales{% endif %} dashboard</h1></div>
-<form class="row" hx-get="/" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-push-url="true">
-{% include "projects.html" %}{% if is_admin %}<label><input type="checkbox" name="today" {% if request.GET.today %}checked{% endif %}> Due today</label>{% endif %}<button>Apply</button></form></div>
-<div class="metrics">
-{% if is_admin %}<a href="#reviews">Pending bookings<strong>{{ pending.count }}</strong></a><a href="?project={{ chosen }}&today=1">Reviews due today<strong>{{ today.count }}</strong></a>
-{% else %}<a href="#leads">New leads<strong>{{ new.count }}</strong></a><a href="#follow">Open follow-ups<strong>{{ due.count }}</strong></a><a href="#reviews">Pending bookings<strong>{{ pending.count }}</strong></a>{% endif %}
-<a href="#holds">{% if is_admin %}Flats on hold{% else %}Holds expiring in 24h{% endif %}<strong>{{ holds.count }}</strong></a>
-<a href="/inventory/?status=Available&project={{ chosen }}">Available flats<strong>{{ available }}</strong></a></div>
+{% extends "base.html" %}
+{% block content %}
+    <div class="heading"><div><p class="kicker">{{ now|date:"D, j M · g:i a" }}</p><h1>{% if is_admin %}Admin{% else %}Sales{% endif %} dashboard</h1></div>
+        <form class="row"
+              hx-get="/"
+              hx-target="main"
+              hx-select="main"
+              hx-swap="outerHTML"
+              hx-push-url="true">
+        {% include "projects.html" %}{% if is_admin %}<label><input type="checkbox"
+                                                                    name="today"
+                                                                    {% if request.GET.today %}checked{% endif %}> Due today</label>{% endif %}<button>Apply</button></form></div>
+        <div class="metrics">
+        {% if is_admin %}<a href="#reviews">Pending bookings<strong>{{ pending.count }}</strong></a><a href="?project={{ chosen }}&today=1">Reviews due today<strong>{{ today.count }}</strong></a>
+    {% else %}<a href="#leads">New leads<strong>{{ new.count }}</strong></a><a href="#follow">Open follow-ups<strong>{{ due.count }}</strong></a><a href="#reviews">Pending bookings<strong>{{ pending.count }}</strong></a>{% endif %}
+    <a href="#holds">{% if is_admin %}Flats on hold{% else %}Holds expiring in 24h{% endif %}<strong>{{ holds.count }}</strong></a>
+    <a href="/inventory/?status=Available&project={{ chosen }}">Available flats<strong>{{ available }}</strong></a>
+</div>
 <div class="columns">
-<section class="panel" id="reviews"><h2>Booking review queue</h2>{% for b in reviews %}{% include "reservation_row.html" %}{% empty %}<p>No pending reviews in this view.</p>{% endfor %}</section>
-<section class="panel" id="holds"><h2>Flats on hold</h2>{% for b in holds %}{% include "reservation_row.html" %}{% empty %}<p>No active holds in this view.</p>{% endfor %}</section>
-<section class="panel" id="follow"><h2>Follow-ups & visits</h2>{% for a in due %}<a class="item" href="/leads/{{ a.lead_id }}/"><div><b>{{ a.lead.customer.name }}</b><p>{{ a.kind }} · {{ a.notes|truncatechars:60 }}</p></div><span {% if a.due < now %}class="urgent"{% endif %}>{{ a.due|default:"Missed" }}</span></a>{% empty %}<p>No upcoming follow-ups.</p>{% endfor %}</section>
-<section class="panel" id="leads"><div class="heading"><h2>New leads</h2>{% if is_admin or write_sales and user.create_leads %}<a class="button" href="/leads/new/">New enquiry</a>{% endif %}</div>
-{% for item in new %}<a class="item" href="/leads/{{ item.pk }}/">{{ item }}<span>{{ item.source }}</span></a>{% empty %}<p>No new enquiries.</p>{% endfor %}</section></div>
-{% if is_admin %}{% include "operations.html" %}<section class="panel"><h2>Company setup</h2><div class="row"><a href="/setup/crm/project/">Projects</a><a href="/setup/crm/site/">Sites</a><a href="/setup/crm/tower/">Towers</a><a href="/setup/crm/floor/">Floors</a><a href="/inventory/new/">Add flat</a><a href="/setup/crm/employee/">Employees & access</a><a href="/setup/crm/policy/">Salary policies</a><a href="/setup/crm/audit/">Audit log</a></div></section>{% endif %}
+    <section class="panel" id="reviews"><h2>Booking review queue</h2>{% for b in reviews %}{% include "reservation_row.html" %}{% empty %}<p>No pending reviews in this view.</p>{% endfor %}</section>
+    <section class="panel" id="holds"><h2>Flats on hold</h2>{% for b in holds %}{% include "reservation_row.html" %}{% empty %}<p>No active holds in this view.</p>{% endfor %}</section>
+    <section class="panel" id="follow"><h2>Follow-ups & visits</h2>{% for a in due %}<a class="item" href="/leads/{{ a.lead_id }}/"><div><b>{{ a.lead.customer.name }}</b><p>{{ a.kind }} · {{ a.notes|truncatechars:60 }}</p></div><span {% if a.due < now %}class="urgent"{% endif %}>{{ a.due|default:"Missed" }}</span></a>{% empty %}<p>No upcoming follow-ups.</p>{% endfor %}</section>
+    <section class="panel" id="leads"><div class="heading"><h2>New leads</h2>{% if is_admin or write_sales and user.create_leads %}<a class="button" href="/leads/new/">New enquiry</a>{% endif %}</div>
+    {% for item in new %}<a class="item" href="/leads/{{ item.pk }}/">{{ item }}<span>{{ item.source }}</span></a>{% empty %}<p>No new enquiries.</p>{% endfor %}</section></div>
+    {% if is_admin %}{% include "operations.html" %}<section class="panel"><h2>Company setup</h2><div class="row"><a href="/setup/crm/project/">Projects</a><a href="/setup/crm/site/">Sites</a><a href="/setup/crm/tower/">Towers</a><a href="/setup/crm/floor/">Floors</a><a href="/inventory/new/">Add flat</a><a href="/setup/crm/employee/">Employees & access</a><a href="/setup/crm/policy/">Salary policies</a><a href="/setup/crm/audit/">Audit log</a></div></section>{% endif %}
 {% endblock %}

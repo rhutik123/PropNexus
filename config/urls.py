@@ -15,6 +15,7 @@ urlpatterns = [
     path("leads/", v.lead_list, name="leads"),
     path("leads/new/", v.lead_form, name="new_lead"),
     path("leads/<int:pk>/", v.lead_detail, name="lead"),
+    path("leads/<int:pk>/merge/", v.merge_customer, name="merge"),
     path("leads/<int:pk>/edit/", v.lead_form, name="edit_lead"),
     path(
         "leads/<int:pk>/contact/", v.edit_related, {"kind": "contact"}, name="contact"

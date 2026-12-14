@@ -24,3 +24,11 @@ Eight Django tests passed. Chrome validated admin sign-in, project/site/tower/fl
 
 ## Complete cross-project reporting, review queues and reservation safeguards
 Saved filters, role-specific admin metrics, customer activity across permitted sites, loan history, countdown and bulk attendance decisions. 13 tests on SQLite including two concurrent reservation attempts. Tested OCR with generated invoice text. Verified PostgreSQL 18 migration and restore with the earlier 12-test suite.
+
+## Finish customer linking, file validation and operational handoff
+Final local verification
+- 13 tests passed on SQLite and temporary PostgreSQL 18, including a real two-connection hold race. Restored the current SQLite archive to an empty PostgreSQL instance.
+- Chrome checked login, account setup, project through confirmed booking, simulated webcam and GPS check-in/out, bulk review and bill upload. Real employee phones and production HTTPS remain unverified.
+- Django deployment check passed against production-mode settings. Installed Python and npm dependency audits found no known vulnerabilities. These checks cover specific controls and cannot certify every deployment.
+- Local instance running at http://127.0.0.1:8000/login/admin/ with no sample business records. See README.md for defaults, daily backups, restore, and rollout details.
+- Management decisions remain for actual payroll rules, holiday calendars, required booking files, retention and recovery administrators. OCR provides reviewable text, limited to five pages. Map evidence opens through an external map link.

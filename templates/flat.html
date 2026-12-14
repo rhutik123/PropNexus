@@ -1,9 +1,10 @@
 {% extends "base.html" %}{% block content %}<p>{{ item.floor }}</p><h1>Flat {{ item.number }}</h1>
 <section class="panel"><span class="pill">{{ item.status }}</span><h2>{{ item.layout }} · {{ item.area }} {{ item.unit }}</h2>{% if pricing %}<p>Base ₹{{ item.base_price }} · Asking ₹{{ item.price }}</p><p>{{ item.notes }}</p>{% endif %}
-{% for k,v in item.features.items %}<p>{{ k }} · {{ v }}</p>{% endfor %}
-{% if current.deadline %}<p>Reserved until {{ current.deadline }}</p>{% endif %}
-{% if item.status == "Available" %}{% if is_admin or write_sales and user.reserve_flats %}<p>Estimated hold expiry · {{ expiry }}</p><form method="post" class="row" data-confirm="Place this temporary hold?">{% csrf_token %}
-<label>Customer <select name="lead" required><option value="">Choose enquiry</option>{% for l in leads %}<option value="{{ l.pk }}" {% if request.GET.lead == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-<button class="primary">Place {{ item.site.project.hold_hours }}h hold</button></form>{% endif %}{% endif %}
-{% if is_admin %}<a href="edit/">Edit flat</a>{% if not current %}<form method="post" class="row">{% csrf_token %}<input required name="reason" placeholder="Reason"><button>{% if item.status == 'Blocked' %}Unblock{% else %}Block{% endif %}</button></form>{% endif %}{% endif %}</section>
+    {% for k,v in item.features.items %}<p>{{ k }} · {{ v }}</p>{% endfor %}
+    {% if current.deadline %}<p>Reserved until {{ current.deadline }}</p>{% endif %}
+    {% if item.status == "Available" %}{% if is_admin or write_sales and user.reserve_flats %}<p>Estimated hold expiry · {{ expiry }}</p><form method="post" class="row" data-confirm="Place this temporary hold?">{% csrf_token %}
+        <label>Customer <select name="lead" required><option value="">Choose enquiry</option>{% for l in leads %}<option value="{{ l.pk }}"
+                                                                                                                         {% if request.GET.lead == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <button class="primary">Place {{ item.site.project.hold_hours }}h hold</button></form>{% endif %}{% endif %}
+{% if is_admin %}<a href="edit/">Edit flat</a>{% if not current %}<form method="post" class="row">{% csrf_token %}<input required name="reason" placeholder="Reason"><button>{% if item.status == "Blocked" %}Unblock{% else %}Block{% endif %}</button></form>{% endif %}{% endif %}</section>
 <section class="panel"><h2>Reservation history</h2>{% for b in records %}{% include "reservation_row.html" %}{% empty %}No linked reservations.{% endfor %}</section>{% include "events.html" %}{% endblock %}

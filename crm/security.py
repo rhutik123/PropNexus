@@ -141,7 +141,10 @@ class AccessMiddleware:
         response["Permissions-Policy"] = (
             "camera=(self), geolocation=(self), microphone=()"
         )
-        if not request.path.startswith("/setup/"):
+        if (
+            not request.path.startswith("/setup/")
+            and "Content-Security-Policy" not in response
+        ):
             response["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
             )

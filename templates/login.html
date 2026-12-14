@@ -1,4 +1,12 @@
-{% extends "base.html" %}{% block content %}
-<div class="login"><div class="identity"><span class="brand">Estate<span>.</span></span><p>Real estate operations</p></div>
-<section class="panel"><h1>{{ role|title }} sign in</h1><div class="tabs"><a href="/login/sales/" {% if role == 'sales' %}class="active"{% endif %}>Sales</a><a href="/login/admin/" {% if role == 'admin' %}class="active"{% endif %}>Admin</a><a href="/login/accounts/" {% if role == 'accounts' %}class="active"{% endif %}>Accounts</a></div>
-<form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<button class="primary">Sign in</button></form></section></div>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+    <div class="login">
+        <div class="identity">
+            <span class="brand">Estate<span>.</span></span>
+            <p>Real estate operations</p>
+        </div>
+        <section class="panel"><h1>{{ role|title }} sign in</h1><div class="tabs"><a href="/login/sales/"
+                                                                                     {% if role == 'sales' %}class="active"{% endif %}>Sales</a><a href="/login/admin/"
+                                                                                                                                                   {% if role == 'admin' %}class="active"{% endif %}>Admin</a><a href="/login/accounts/"
+                                                                                                                                                                                                                 {% if role == 'accounts' %}class="active"{% endif %}>Accounts</a></div>
+            <form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<button class="primary">Sign in</button></form></section></div>{% endblock %}

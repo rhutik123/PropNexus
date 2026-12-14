@@ -1,7 +1,29 @@
 {% extends "base.html" %}{% block content %}<div class="heading"><div><h1>Flat inventory</h1>{% if lead %}<p>Matching for {{ lead }}</p>{% endif %}</div>{% if is_admin %}<a class="button primary" href="/inventory/new/">Add flat</a>{% endif %}</div>
-<form class="row" hx-get="/inventory/" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-push-url="true">{% if lead %}<input type="hidden" name="lead" value="{{ lead.pk }}">{% else %}{% include "projects.html" %}{% endif %}
-<input name="q" value="{{ filters.q }}" placeholder="Flat number"><input name="site" value="{{ filters.site }}" placeholder="Site"><input name="tower" value="{{ filters.tower }}" placeholder="Tower"><input name="floor" value="{{ filters.floor }}" placeholder="Floor"><input name="layout" value="{{ filters.layout }}" placeholder="Layout">
-{% if pricing %}<input type="number" name="min" value="{{ filters.min }}" placeholder="Min price"><input type="number" name="max" value="{{ filters.max|default:'' }}" placeholder="Max price">{% endif %}
-<select name="status" aria-label="Availability"><option value="">All statuses</option>{% for value,label in states %}<option {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Filter</button></form>
-<div id="results" class="tiles">{% for f in rows %}<a class="panel" href="/inventory/{{ f.pk }}/{% if lead %}?lead={{ lead.pk }}{% endif %}"><p>{{ f.floor }}</p><div class="heading"><h2>{{ f.number }}</h2><span class="pill">{{ f.status }}</span></div><p>{{ f.layout }} · {{ f.area }} {{ f.unit }}</p>{% if pricing %}<b>₹{{ f.price }}</b>{% endif %}</a>{% empty %}<p>No matching flats.</p>{% endfor %}</div>
-{% if is_admin %}<details class="panel"><summary>Bulk import</summary><p>CSV headers in order</p><code>project,site,tower,floor,number,layout,area,base_price,price</code><p>Use the project code and site, tower and floor names.</p><form method="post" action="import/" enctype="multipart/form-data" class="row">{% csrf_token %}<input type="file" name="csv" required><button>Import CSV</button></form></details>{% endif %}{% endblock %}
+<form class="row"
+      hx-get="/inventory/"
+      hx-target="main"
+      hx-select="main"
+      hx-swap="outerHTML"
+      hx-push-url="true">
+    {% if lead %}
+        <input type="hidden" name="lead" value="{{ lead.pk }}">
+    {% else %}
+        {% include "projects.html" %}
+    {% endif %}
+    <input name="q" value="{{ filters.q }}" placeholder="Flat number"><input name="site" value="{{ filters.site }}" placeholder="Site"><input name="tower" value="{{ filters.tower }}" placeholder="Tower"><input name="floor" value="{{ filters.floor }}" placeholder="Floor"><input name="layout" value="{{ filters.layout }}" placeholder="Layout">
+    {% if pricing %}
+        <input type="number"
+               name="min"
+               value="{{ filters.min }}"
+               placeholder="Min price"><input type="number"
+                                              name="max"
+                                              value="{{ filters.max|default:'' }}"
+                                              placeholder="Max price">
+    {% endif %}
+    <select name="status" aria-label="Availability"><option value="">All statuses</option>{% for value,label in states %}<option {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Filter</button></form>
+<div id="results" class="tiles">{% for f in rows %}<a class="panel"
+                                                      href="/inventory/{{ f.pk }}/{% if lead %}?lead={{ lead.pk }}{% endif %}"><p>{{ f.floor }}</p><div class="heading"><h2>{{ f.number }}</h2><span class="pill">{{ f.status }}</span></div><p>{{ f.layout }} · {{ f.area }} {{ f.unit }}</p>{% if pricing %}<b>₹{{ f.price }}</b>{% endif %}</a>{% empty %}<p>No matching flats.</p>{% endfor %}</div>
+{% if is_admin %}<details class="panel"><summary>Bulk import</summary><p>CSV headers in order</p><code>project,site,tower,floor,number,layout,area,base_price,price</code><p>Use the project code and site, tower and floor names.</p><form method="post"
+                                                                                                                                                                                                                                            action="import/"
+                                                                                                                                                                                                                                            enctype="multipart/form-data"
+                                                                                                                                                                                                                                            class="row">{% csrf_token %}<input type="file" name="csv" required><button>Import CSV</button></form></details>{% endif %}{% endblock %}

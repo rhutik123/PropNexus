@@ -1,1 +1,2 @@
-<select name="project" aria-label="Project"><option value="">All projects</option>{% for p in projects %}<option value="{{ p.code }}" {% if p.code == request.GET.project %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+<select name="project" aria-label="Project"><option value="">All projects</option>{% for p in projects %}<option value="{{ p.code }}"
+                                                                                                                 {% if p.code == request.GET.project %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>

@@ -1,3 +1,6 @@
 {% extends "base.html" %}{% block content %}<section class="panel narrow"><h1>Authenticator</h1>
 {% if qr %}<p>Scan this code in your authenticator app and enter its current code to enable two-step sign-in.</p><img src="data:image/png;base64,{{ qr }}" alt="Authenticator setup">{% endif %}
-<form method="post" class="stack">{% csrf_token %}<label>One-time code<input name="token" required autocomplete="one-time-code" inputmode="numeric"></label><button class="primary">Verify</button></form></section>{% endblock %}
+<form method="post" class="stack">{% csrf_token %}<label>One-time code<input name="token"
+                                                                             required
+                                                                             autocomplete="one-time-code"
+                                                                             inputmode="numeric"></label><button class="primary">Verify</button></form></section>{% endblock %}

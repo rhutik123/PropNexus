@@ -1,5 +1,17 @@
 {% extends "base.html" %}{% block content %}<div class="heading"><h1>Leads & customers</h1>{% if is_admin or write_sales and user.create_leads %}<a class="button primary" href="/leads/new/">New enquiry</a>{% endif %}</div>
-<form class="row" hx-get="/leads/" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-push-url="true"><input name="q" value="{{ request.GET.q }}" placeholder="Name, email or phone">{% include "projects.html" %}
-<select name="stage" aria-label="Stage"><option value="">All stages</option>{% for s in stages %}<option {% if request.GET.stage == s.name %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
-<input name="owner" placeholder="Owner username" value="{{ request.GET.owner }}"><button>Search</button></form>
+<form class="row"
+      hx-get="/leads/"
+      hx-target="main"
+      hx-select="main"
+      hx-swap="outerHTML"
+      hx-push-url="true">
+    <input name="q"
+           value="{{ request.GET.q }}"
+           placeholder="Name, email or phone">
+    {% include "projects.html" %}
+    <select name="stage" aria-label="Stage"><option value="">All stages</option>{% for s in stages %}<option {% if request.GET.stage == s.name %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+    <input name="owner"
+           placeholder="Owner username"
+           value="{{ request.GET.owner }}"><button>Search</button>
+</form>
 <section id="results" class="panel">{% for l in rows %}<a class="item" href="/leads/{{ l.pk }}/"><div><b>{{ l.customer }}</b><p>{{ l.site }} · {{ l.owner }}</p></div><span class="pill">{{ l.stage }}</span></a>{% empty %}No matching leads.{% endfor %}</section>{% endblock %}

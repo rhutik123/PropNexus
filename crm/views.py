@@ -183,7 +183,11 @@ def lead_form(request, pk=None):
             if data.get("email"):
                 match |= Q(email__iexact=data["email"])
             duplicates = accessible.filter(match)
-            if duplicates.exists() and not request.POST.get("distinct"):
+            if request.POST.get("link_customer"):
+                customer = get_object_or_404(
+                    duplicates, pk=request.POST["link_customer"]
+                )
+            elif duplicates.exists() and not request.POST.get("distinct"):
                 return page(
                     request,
                     "form",
@@ -192,8 +196,9 @@ def lead_form(request, pk=None):
                     duplicates=duplicates,
                     title="Possible duplicate",
                 )
-            customer = contact.save()
-            audit(u, customer, "Created")
+            else:
+                customer = contact.save()
+                audit(u, customer, "Created")
         item.customer = customer
         form.save()
         audit(u, item, "Updated" if pk else "Created", before=before)
@@ -212,16 +217,58 @@ def lead_detail(request, pk):
     expire_due()
     item = get_object_or_404(leads(request.user), pk=pk)
     related = leads(request.user).filter(customer=item.customer)
+    similar = Q(mobile=item.customer.mobile)
+    if item.customer.email:
+        similar |= Q(email__iexact=item.customer.email)
+    candidates = (
+        Customer.objects.filter(similar, lead__isnull=False)
+        .exclude(pk=item.customer_id)
+        .distinct()
+        if admin(request.user)
+        else []
+    )
     return page(
         request,
         "lead",
         item=item,
+        candidates=candidates,
         related=related,
         activities=Activity.objects.filter(lead__in=related)
         .select_related("lead__site", "author")
         .order_by("-created"),
         records=bookings(request.user).filter(lead__in=related).order_by("-created"),
     )
+
+
+@require_POST
+@transaction.atomic
+def merge_customer(request, pk):
+    require(admin(request.user))
+    target = get_object_or_404(Lead, pk=pk).customer_id
+    source = int(request.POST.get("source", 0))
+    reason = request.POST.get("reason", "").strip()
+    matches = list(
+        Customer.objects.select_for_update()
+        .filter(pk__in=[source, target])
+        .order_by("pk")
+    )
+    if len(matches) != 2 or not reason:
+        raise ValidationError("Select a duplicate profile and give a reason.")
+    a, b = matches
+    if a.mobile != b.mobile and not (a.email and a.email.lower() == b.email.lower()):
+        raise ValidationError("Contact details no longer match.")
+    for lead in Lead.objects.select_for_update().filter(customer_id=source):
+        old = snapshot(lead)
+        lead.customer_id = target
+        lead.save(update_fields=["customer"])
+        audit(request.user, lead, "Linked duplicate profile", reason, old)
+    audit(
+        request.user,
+        Customer.objects.get(pk=source),
+        "Merged into customer " + str(target),
+        reason,
+    )
+    return redirect("lead", pk)
 
 
 @transaction.atomic

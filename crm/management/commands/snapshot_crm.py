@@ -1,6 +1,6 @@
 import io
 import zipfile
-from datetime import datetime
+from django.utils import timezone
 
 from django.conf import settings
 from django.core.management import BaseCommand, call_command
@@ -14,7 +14,7 @@ class Command(BaseCommand):
     def handle(self, **options):
         folder = settings.BASE_DIR / "backups"
         folder.mkdir(mode=0o700, exist_ok=True)
-        target = folder / datetime.now().strftime("estate-%Y%m%d-%H%M%S-%f.zip")
+        target = folder / timezone.localtime().strftime("estate-%Y%m%d-%H%M%S-%f.zip")
         temp = target.with_suffix(".partial")
         try:
             with zipfile.ZipFile(temp, "x", zipfile.ZIP_DEFLATED) as archive:

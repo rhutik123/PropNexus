@@ -36,6 +36,9 @@ class LoggedAdmin(admin.ModelAdmin):
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
+        for formset in formsets:
+            for added in formset.new_objects:
+                audit(request.user, added, "Create")
         obj = form.instance
         audit(
             request.user,
@@ -68,6 +71,11 @@ class PolicyInline(admin.StackedInline):
 
 @admin.register(Employee)
 class StaffAdmin(LoggedAdmin, UserAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.pk == request.user.pk:
+            return ("is_active", "is_superuser")
+        return super().get_readonly_fields(request, obj)
+
     def log_change(self, request, obj, message):
         if request.path.endswith("/password/"):
             if request.user.pk != obj.pk:

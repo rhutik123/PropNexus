@@ -1,9 +1,14 @@
 <div class="columns">
-<section class="panel"><h2>Company operations</h2>
-<a class="item" href="/review/">Attendance awaiting review today <b>{{ pending_days }}</b></a>
-<a class="item" href="/payroll/">Draft payroll periods <b>{{ open_payroll }}</b></a>
-<a class="item" href="/setup/crm/project/">Active projects <b>{{ project_total }}</b></a>
-</section>
-<section class="panel"><div class="heading"><h2>Recent bills</h2><a href="/bills/">Browse bills</a></div>
-{% for bill in recent %}<a class="item" href="/bills/{{ bill.pk }}/">{{ bill.category }} · {{ bill.vendor|default:bill.pk }}<span>{{ bill.created|date:"j M" }}</span></a>{% empty %}No bills in this view.{% endfor %}</section>
+    <section class="panel">
+        <h2>Company operations</h2>
+        <a class="item" href="/review/">Attendance awaiting review today <b>{{ pending_days }}</b></a>
+        <a class="item" href="/payroll/">Draft payroll periods <b>{{ open_payroll }}</b></a>
+        <a class="item" href="/setup/crm/project/">Active projects <b>{{ project_total }}</b></a>
+    </section>
+    <section class="panel">
+        <div class="heading">
+            <h2>Recent bills</h2>
+            <a href="/bills/">Browse bills</a>
+        </div>
+    {% for bill in recent %}<a class="item" href="/bills/{{ bill.pk }}/">{{ bill.category }} · {{ bill.vendor|default:bill.pk }}<span>{{ bill.created|date:"j M" }}</span></a>{% empty %}No bills in this view.{% endfor %}</section>
 </div>

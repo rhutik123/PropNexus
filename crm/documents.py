@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
+from django.utils import timezone
 from .models import Bill, Category, Document, Flat, Project, Punch
 from .security import admin, audit, bills, bookings, require, sites, snapshot
 from .views import page, editable
@@ -49,6 +50,10 @@ def store_file(request, parent, title):
         )
     data = upload.read()
     if data.startswith(b"%PDF-"):
+        if b"%%EOF" not in data[-4096:]:
+            raise ValidationError(
+                "The PDF appears incomplete. Check the original and retry."
+            )
         extension = ".pdf"
     else:
         extension = ".jpg" if validate_photo(data) == "JPEG" else ".png"
@@ -116,7 +121,9 @@ def attach(request, pk, kind):
         require(admin(user) or user.see_loans)
         parent = get_object_or_404(booking.loan_set, pk=request.POST.get("loan"))
     else:
-        require(booking.state == "On hold")
+        require(kind == "booking" and (admin(user) or user.submit_bookings))
+        if booking.state != "On hold" or booking.deadline <= timezone.now():
+            raise ValidationError("The hold is no longer active.")
         parent = booking
     store_file(request, parent, request.POST.get("title", ""))
     return redirect("booking", pk)
@@ -175,7 +182,8 @@ class BillForm(forms.ModelForm):
                 else self.user.company_bills
             )
         for key, name in self.custom.items():
-            self.instance.metadata[name] = str(data.get(key) or "")
+            value = data.get(key)
+            self.instance.metadata[name] = "" if value is None else str(value)
         return data
 
 

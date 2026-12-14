@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% block content %}<h1>My attendance</h1><div class="columns"><section class="panel"><h2>Today · {{ record.status|default:"No submission" }}</h2>
 {% if policy %}<p>Scheduled {{ policy.start }} – {{ policy.end }}</p>{% endif %}
 {% for p in record.punch_set.all %}<p>Check {{ p.kind }} · {{ p.at }}</p>{% endfor %}
-{% if not complete %}<form id="capture" method="post" class="stack">{% csrf_token %}<input name="kind" type="hidden" value="{{ kind }}">
-{% if kind == "in" %}<label>Location<select name="site"><option value="">Office / other</option>{% for s in sites %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select></label>{% endif %}
-<p>A live selfie and your current location will be shared with Admin for attendance review.</p>
-<video autoplay muted playsinline hidden></video><p role="status"></p><button type="button" id="camera">Open camera</button><button class="primary" disabled>Capture & check {{ kind }}</button></form>{% endif %}</section>
+{% if not complete %}
+    <form id="capture" method="post" class="stack">
+        {% csrf_token %}
+        <input name="kind" type="hidden" value="{{ kind }}">
+        {% if kind == "in" %}<label>Location<select name="site"><option value="">Office / other</option>{% for s in sites %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select></label>{% endif %}
+        <p>A live selfie and your current location will be shared with Admin for attendance review.</p>
+        <video autoplay muted playsinline hidden></video><p role="status"></p><button type="button" id="camera">Open camera</button><button class="primary" disabled>Capture & check {{ kind }}</button></form>{% endif %}</section>
 <section class="panel"><h2>Recent days</h2>{% for d in days %}<div class="item"><span>{{ d.date }}</span><div>{{ d.status }}<p>{{ d.reason }}</p></div></div>{% empty %}No attendance yet.{% endfor %}</section></div>{% endblock %}
