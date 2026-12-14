@@ -1,5 +1,22 @@
-{% extends "base.html" %}{% block content %}<p>{{ item.floor }}</p><h1>Flat {{ item.number }}</h1>
-<section class="panel"><span class="pill">{{ item.status }}</span><h2>{{ item.layout }} · {{ item.area }} {{ item.unit }}</h2>{% if pricing %}<p>Base ₹{{ item.base_price }} · Asking ₹{{ item.price }}</p><p>{{ item.notes }}</p>{% endif %}
+{% extends "base.html" %}
+{% block content %}
+<div class="heading detail-title">
+    <div>
+        <h1>{% include "glyph.html" with icon="inventory" %}Flat {{ item.number }}</h1>
+        <p>{{ item.floor }}</p>
+    </div>
+    {% include "status.html" with value=item.status %}
+</div>
+<section class="panel">
+    <dl class="record-info">
+        <div><dt>Layout</dt><dd>{{ item.layout }}</dd></div>
+        <div><dt>Area</dt><dd>{{ item.area|floatformat:"-2g" }} {{ item.unit }}</dd></div>
+        {% if pricing %}
+            <div><dt>Base price</dt><dd>₹{{ item.base_price|floatformat:"-2g" }}</dd></div>
+            <div><dt>Asking price</dt><dd>₹{{ item.price|floatformat:"-2g" }}</dd></div>
+        {% endif %}
+    </dl>
+    {% if pricing and item.notes %}<p>{{ item.notes }}</p>{% endif %}
     {% for k,v in item.features.items %}<p>{{ k }} · {{ v }}</p>{% endfor %}
     {% if current.deadline %}<p>Reserved until {{ current.deadline }}</p>{% endif %}
     {% if item.status == "Available" %}{% if is_admin or write_sales and user.reserve_flats %}<p>Estimated hold expiry · {{ expiry }}</p><form method="post" class="row" data-confirm="Place this temporary hold?">{% csrf_token %}

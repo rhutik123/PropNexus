@@ -137,3 +137,12 @@ if (drawer) {
     }
   });
 }
+
+document.addEventListener("click", event => {
+  const toggle = event.target.closest(".tools button[aria-controls]");
+  if (!toggle) return;
+  const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+  panel.hidden = !panel.hidden;
+  toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  if (!panel.hidden) panel.querySelector("input:not([type=hidden]),select")?.focus();
+});

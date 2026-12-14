@@ -1,37 +1,58 @@
-{% extends "base.html" %}{% block content %}<div class="heading"><div><h1>Flat inventory</h1>{% if lead %}<p>Matching for {{ lead }}</p>{% endif %}</div>{% if is_admin %}<a class="button primary" href="/inventory/new/">Add flat</a>{% endif %}</div>
-{% include "saved.html" %}
-<details class="filters" open>
-    <summary>Search &amp; filters{% if request.GET and not lead or request.GET|length > 1 %} · Applied{% endif %}</summary>
-<form class="row"
-      hx-get="/inventory/"
-      hx-target="main"
-      hx-select="main"
-      hx-swap="outerHTML"
-      hx-push-url="true">
-    {% if lead %}
-        <input type="hidden" name="lead" value="{{ lead.pk }}">
-    {% else %}
-        {% include "projects.html" %}
-    {% endif %}
-    <input name="q" value="{{ filters.q }}" placeholder="Flat number"><input name="site" value="{{ filters.site }}" placeholder="Site"><input name="tower" value="{{ filters.tower }}" placeholder="Tower"><input name="floor" value="{{ filters.floor }}" placeholder="Floor"><input name="layout" value="{{ filters.layout }}" placeholder="Layout">
+{% extends "sales_list.html" %}
+{% block action %}
+    {% if is_admin %}<a class="button primary" href="/inventory/new/">{% include "glyph.html" with icon="plus" %}Add flat</a>{% endif %}
+{% endblock %}
+{% block placeholder %}Flat number{% endblock %}
+{% block filters %}
+    {% if not lead %}<label>Project{% include "projects.html" %}</label>{% endif %}
+    <label>Site<input name="site" value="{{ filters.site }}"></label>
+    <label>Tower<input name="tower" value="{{ filters.tower }}"></label>
+    <label>Floor<input name="floor" value="{{ filters.floor }}"></label>
+    <label>Layout<input name="layout" value="{{ filters.layout }}"></label>
+    <label>Availability<select name="status"><option value="">All statuses</option>
+        {% for value,label in states %}<option {% if current == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
     {% if pricing %}
-        <input type="number"
-               name="min"
-               value="{{ filters.min }}"
-               placeholder="Min price"><input type="number"
-                                              name="max"
-                                              value="{{ filters.max|default:'' }}"
-                                              placeholder="Max price">
+        <label>Min price (₹)<input type="number" step="0.01" name="min" value="{{ filters.min }}"></label>
+        <label>Max price (₹)<input type="number" step="0.01" name="max" value="{{ filters.max|default_if_none:'' }}"></label>
     {% endif %}
-    <select name="status" aria-label="Availability"><option value="">All statuses</option>{% for value,label in states %}<option {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Filter</button>
-    {% if request.GET %}
-        <a class="button" href="{{ request.path }}{% if lead %}?lead={{ lead.pk }}{% endif %}">Clear filters</a>
+{% endblock %}
+{% block results %}
+<div class="tiles flat-grid">
+    {% for f in rows %}
+        <a class="panel flat-card" href="/inventory/{{ f.pk }}/{% if lead %}?lead={{ lead.pk }}{% endif %}">
+            <div class="heading">
+                <h2>{% include "glyph.html" with icon="inventory" %}Flat {{ f.number }}</h2>
+                {% include "status.html" with value=f.status %}
+            </div>
+            <div>
+                <b>{{ f.floor.tower.site.project }}</b>
+                <p>{{ f.floor.tower.site.name }} · {{ f.floor.tower.name }} · {{ f.floor.name }}</p>
+            </div>
+            <div class="specs">
+                <span>{% include "glyph.html" with icon="home" %}{{ f.layout }}</span>
+                <span>{% include "glyph.html" with icon="area" %}{{ f.area|floatformat:"-2g" }} {{ f.unit }}</span>
+            </div>
+            <div class="flat-footer">
+                {% if pricing %}<strong>₹{{ f.price|floatformat:"-2g" }}</strong>{% else %}View flat{% endif %}
+                {% include "glyph.html" with icon="arrow" %}
+            </div>
+        </a>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block extra %}
+    {% if is_admin %}
+        <details class="panel">
+            <summary>Bulk import</summary>
+            <p>CSV headers in order</p>
+            <code>project,site,tower,floor,number,layout,area,base_price,price</code>
+            <p>Use the project code and site, tower and floor names.</p>
+            <form method="post" action="import/" enctype="multipart/form-data" class="row">
+                {% csrf_token %}
+                <input type="file" name="csv" aria-label="Flat inventory CSV" required>
+                <button>Import CSV</button>
+            </form>
+        </details>
     {% endif %}
-</form>
-</details>
-<div id="results" class="tiles">{% for f in rows %}<a class="panel"
-                                                      href="/inventory/{{ f.pk }}/{% if lead %}?lead={{ lead.pk }}{% endif %}"><p>{{ f.floor }}</p><div class="heading"><h2>{{ f.number }}</h2><span class="pill">{{ f.status }}</span></div><p>{{ f.layout }} · {{ f.area }} {{ f.unit }}</p>{% if pricing %}<b>₹{{ f.price }}</b>{% endif %}</a>{% empty %}<p>No matching flats.</p>{% endfor %}</div>
-{% if is_admin %}<details class="panel"><summary>Bulk import</summary><p>CSV headers in order</p><code>project,site,tower,floor,number,layout,area,base_price,price</code><p>Use the project code and site, tower and floor names.</p><form method="post"
-                                                                                                                                                                                                                                            action="import/"
-                                                                                                                                                                                                                                            enctype="multipart/form-data"
-                                                                                                                                                                                                                                            class="row">{% csrf_token %}<input type="file" name="csv" required><button>Import CSV</button></form></details>{% endif %}{% endblock %}
+{% endblock %}

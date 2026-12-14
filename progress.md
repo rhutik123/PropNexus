@@ -53,3 +53,6 @@ Separated sidebar groups from report sections to fix the missing links on Report
 
 ## Refresh PropNexus themes, dashboards and interactive reports
 Added a brand mark, account avatar, light, dark and system buttons, dashboard icons, report totals, comparison bars, date presets and grouped exports. Verified the PDF download, date validation, menu behavior and theme switching in isolated Chrome. Checked 18 screens at six widths, fixed narrow date fields and ran all 23 Django tests successfully.
+
+## Modernize sales lists and detail pages across desktop and mobile
+Updated Leads, Flat inventory and Bookings with consistent search, scoped status counts, saved views, responsive cards, deadlines and clearer record details. All 25 Django tests passed. Verified both themes on six list and detail pages in Chrome at eight widths from 320 to 1360 px, including saved searches, status tabs and lead matching after clearing filters.

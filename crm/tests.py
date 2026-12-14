@@ -92,6 +92,35 @@ class Workflows(TestCase):
         self.client.force_login(self.account)
         self.assertEqual(self.client.get("/leads/").status_code, 403)
 
+    def test_sales_tabs_respect_scope_and_search(self):
+        hold(self.sales, self.lead.pk, self.flat.pk)
+        for url in ["/leads/", "/bookings/", "/inventory/"]:
+            response = self.client.get(url)
+            self.assertEqual(response.context["tabs"][0]["count"], 1)
+            empty = self.client.get(url, {"q": "no matches"})
+            self.assertEqual(empty.context["tabs"][0]["count"], 0)
+        self.sales.sites.clear()
+        for url in ["/leads/", "/bookings/", "/inventory/"]:
+            response = self.client.get(url)
+            self.assertEqual(response.context["tabs"][0]["count"], 0)
+
+    def test_inventory_tabs_retain_customer_and_hide_restricted_prices(self):
+        self.sales.see_prices = False
+        self.sales.save()
+        response = self.client.get(
+            "/inventory/", {"lead": self.lead.pk, "q": "804", "status": "Sold"}
+        )
+        self.assertEqual(len(response.context["rows"]), 0)
+        available = next(
+            tab for tab in response.context["tabs"] if tab["label"] == "Available"
+        )
+        self.assertEqual(available["count"], 1)
+        matching = self.client.get(available["url"])
+        self.assertEqual(matching.context["lead"], self.lead)
+        self.assertContains(matching, f"/inventory/{self.flat.pk}/?lead={self.lead.pk}")
+        self.assertNotContains(matching, 'name="max"')
+        self.assertNotContains(matching, "₹")
+
     def test_login_and_csrf(self):
         self.sales.set_password("Test-only-13243")
         self.sales.save()

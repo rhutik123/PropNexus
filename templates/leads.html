@@ -1,25 +1,31 @@
-{% extends "base.html" %}{% block content %}<div class="heading"><h1>Leads & customers</h1>{% if is_admin or write_sales and user.create_leads %}<a class="button primary" href="/leads/new/">New enquiry</a>{% endif %}</div>
-{% include "saved.html" %}
-<details class="filters" open>
-    <summary>Search &amp; filters{% if request.GET and not lead or request.GET|length > 1 %} · Applied{% endif %}</summary>
-<form class="row"
-      hx-get="/leads/"
-      hx-target="main"
-      hx-select="main"
-      hx-swap="outerHTML"
-      hx-push-url="true">
-    <input name="q"
-           value="{{ request.GET.q }}"
-           placeholder="Name, email or phone">
-    {% include "projects.html" %}
-    <select name="stage" aria-label="Stage"><option value="">All stages</option>{% for s in stages %}<option {% if request.GET.stage == s.name %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
-    <input name="owner"
-           placeholder="Owner username"
-           value="{{ request.GET.owner }}"><button>Search</button>
-
-    {% if request.GET %}
-        <a class="button" href="{{ request.path }}{% if lead %}?lead={{ lead.pk }}{% endif %}">Clear filters</a>
+{% extends "sales_list.html" %}
+{% block action %}
+    {% if is_admin or write_sales and user.create_leads %}
+        <a class="button primary" href="/leads/new/">{% include "glyph.html" with icon="plus" %}New enquiry</a>
     {% endif %}
-</form>
-</details>
-<section id="results" class="panel">{% for l in rows %}<a class="item" href="/leads/{{ l.pk }}/"><div><b>{{ l.customer }}</b><p>{{ l.site }} · {{ l.owner }}</p></div><span class="pill">{{ l.stage }}</span></a>{% empty %}No matching leads.{% endfor %}</section>{% endblock %}
+{% endblock %}
+{% block placeholder %}Name, phone or email{% endblock %}
+{% block filters %}
+    <label>Project{% include "projects.html" %}</label>
+    <label>Stage<select name="stage"><option value="">All stages</option>
+        {% for stage in stages %}<option {% if current == stage %}selected{% endif %}>{{ stage }}</option>{% endfor %}
+    </select></label>
+    <label>Owner<input name="owner" placeholder="Username" value="{{ request.GET.owner }}"></label>
+{% endblock %}
+{% block results %}
+<section class="panel directory lead-directory">
+    <div class="directory-head"><span>Customer</span><span>Project / site</span><span>Assigned to</span><span>Stage</span></div>
+    {% for l in rows %}
+        <a class="entry" href="/leads/{{ l.pk }}/">
+            <div class="identity-cell">
+                <span class="avatar" aria-hidden="true">{{ l.customer.name|first|upper }}</span>
+                <div><b>{{ l.customer.name }}</b><p>{{ l.customer.mobile }}</p></div>
+            </div>
+            <div class="location-cell"><b>{{ l.site.project }}</b><p>{{ l.site.name }}</p></div>
+            <div class="owner-cell"><b>{{ l.owner }}</b><p>{{ l.enquiry_date|date:"j M Y" }}</p></div>
+            {% include "status.html" with value=l.stage.name %}
+            {% include "glyph.html" with icon="arrow" %}
+        </a>
+    {% endfor %}
+</section>
+{% endblock %}

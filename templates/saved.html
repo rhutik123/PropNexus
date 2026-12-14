@@ -1,9 +1,9 @@
-<details class="saved">
-    <summary>Saved views</summary>
+{% if not inline %}<details class="saved">
+    <summary>Saved views</summary>{% endif %}
     <div class="stack">
         {% for v in saved_views %}<form method="post"
                                         class="row"
                                         action="/views/{{ request.resolver_match.url_name }}/">{% csrf_token %}<a href="{{ request.path }}?{{ v.query }}">{{ v.name }}</a><button name="remove" value="{{ v.pk }}">Remove</button></form>{% endfor %}
         <form method="post"
               class="row"
-              action="/views/{{ request.resolver_match.url_name }}/">{% csrf_token %}<input required maxlength="64" name="name" placeholder="View name"><input type="hidden" name="query" value="{{ request.GET.urlencode }}"><button>Save current filters</button></form></div></details>
+              action="/views/{{ request.resolver_match.url_name }}/">{% csrf_token %}<input required maxlength="64" name="name" aria-label="View name" placeholder="View name"><input type="hidden" name="query" value="{{ request.GET.urlencode }}"><button>Save current filters</button></form></div>{% if not inline %}</details>{% endif %}

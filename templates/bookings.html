@@ -1,3 +1,26 @@
-{% extends "base.html" %}{% block content %}<h1>Holds & bookings</h1>{% include "saved.html" %}<form class="row"><input name="q"
-                                                                                              placeholder="Flat, customer or status"
-                                                                                              value="{{ request.GET.q }}"><button>Search</button></form><section class="panel">{% for b in rows %}{% include "reservation_row.html" %}{% empty %}No reservations yet.{% endfor %}</section>{% endblock %}
+{% extends "sales_list.html" %}
+{% block placeholder %}Flat, name or status{% endblock %}
+{% block results %}
+<section class="panel directory booking-directory">
+    <div class="directory-head"><span>Flat / project</span><span>Customer</span><span>Status</span><span>Timeline</span></div>
+    {% for b in rows %}
+        <a class="entry" href="/bookings/{{ b.pk }}/">
+            <div class="identity-cell">
+                {% include "glyph.html" with icon="inventory" %}
+                <div><b>Flat {{ b.flat.number }}</b><p>{{ b.lead.site.project }}</p></div>
+            </div>
+            <div class="customer-cell"><b>{{ b.lead.customer.name }}</b><p>{{ b.lead.owner }}</p></div>
+            {% include "status.html" with value=b.state %}
+            <div class="timeline">
+                {% if b.deadline %}
+                    <b>{% if b.state == "On hold" %}Hold expires{% else %}Review due{% endif %}</b>
+                    <p><time datetime="{{ b.deadline|date:'c' }}">{{ b.deadline|date:"j M Y · g:i a" }}</time></p>
+                {% else %}
+                    <b>Created</b><p>{{ b.created|date:"j M Y · g:i a" }}</p>
+                {% endif %}
+            </div>
+            {% include "glyph.html" with icon="arrow" %}
+        </a>
+    {% endfor %}
+</section>
+{% endblock %}

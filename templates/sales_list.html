@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading sales-title">
+    <div>
+        <h1>{{ destination.label }} <span class="result-count">{{ rows|length }}</span></h1>
+        {% if lead %}<p>Matching flats for <a href="/leads/{{ lead.pk }}/">{{ lead.customer.name }}</a> · {{ lead.site }}</p>{% endif %}
+    </div>
+    {% block action %}{% endblock %}
+</div>
+<section class="panel tools" aria-label="Search and filters">
+    <form method="get" hx-get="{{ request.path }}" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-push-url="true">
+        {% if current and destination.name == "bookings" %}<input type="hidden" name="{{ tab_key }}" value="{{ current }}">{% endif %}
+        {% if lead %}<input type="hidden" name="lead" value="{{ lead.pk }}">{% endif %}
+        <div class="search-tools">
+            <div class="search-input">
+                {% include "glyph.html" with icon="search" %}
+                <input type="search" name="q" aria-label="Search {{ destination.label }}" value="{{ request.GET.q }}" placeholder="{% block placeholder %}{% endblock %}">
+            </div>
+            <button class="primary">Search</button>
+            {% if destination.name != "bookings" %}
+                <button type="button" aria-controls="more-filters" aria-expanded="false">
+                    {% include "glyph.html" with icon="settings_home" %}Filters
+                </button>
+            {% endif %}
+            <button type="button" aria-controls="saved-panel" aria-expanded="false">
+                {% include "glyph.html" with icon="save" %}Saved views
+            </button>
+        </div>
+        {% if destination.name != "bookings" %}
+            <div id="more-filters" hidden>
+                {% block filters %}{% endblock %}
+                <button class="primary">Apply filters</button>
+            </div>
+        {% endif %}
+    </form>
+    {% if active_filters %}
+        <div class="applied">
+            {% for title,value in active_filters %}<span>{{ title }} · {{ value }}</span>{% endfor %}
+        </div>
+    {% endif %}
+    <div id="saved-panel" hidden>{% include "saved.html" with inline=True %}</div>
+    <div class="status-tabs" aria-label="Filter by {{ tab_key }}" role="group">
+        {% for tab in tabs %}
+            <a href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }} <span>{{ tab.count }}</span></a>
+        {% endfor %}
+        {% if filtered or active_filters %}<a class="clear" href="{{ request.path }}{% if lead %}?lead={{ lead.pk }}&amp;layout=&amp;max={% endif %}">Clear filters</a>{% endif %}
+    </div>
+</section>
+<div id="results">
+    {% if rows %}
+        {% block results %}{% endblock %}
+    {% else %}
+        <section class="panel no-results">
+            {% include "glyph.html" with icon=destination.name %}
+            <h2>No matching {% if destination.name == "inventory" %}flats{% else %}{{ destination.label|lower }}{% endif %}</h2>
+            {% if filtered %}<p>Try a different search or clear the filters.</p>{% endif %}
+            {% if lead %}<a href="?lead={{ lead.pk }}&amp;layout=&amp;max=">Show all flats at this site</a>{% endif %}
+        </section>
+    {% endif %}
+</div>
+{% block extra %}{% endblock %}
+{% endblock %}

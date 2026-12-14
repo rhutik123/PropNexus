@@ -1,19 +1,24 @@
 {% extends "base.html" %}
 {% block content %}
-    <div class="heading">
+    <div class="heading detail-title">
         <div>
+            <h1>{% include "glyph.html" with icon="bookings" %}Flat {{ item.flat.number }} · {{ item.lead.customer.name }}</h1>
             <p>{{ item.flat.floor }}</p>
-            <h1>{{ item.flat.number }} · {{ item.lead.customer.name }}</h1>
         </div>
         {% if sales and own_scope %}<a href="/leads/{{ item.lead_id }}/">Customer enquiry</a>{% endif %}
     </div>
     <div class="columns">
         <section class="panel">
-            <span class="pill">{{ item.state }}</span>
+            {% include "status.html" with value=item.state %}
             {% if item.deadline %}<div class="urgent">{% if item.state == "On hold" %}Hold expires{% else %}Review due{% endif %} {{ item.deadline }} · <time data-until="{{ item.deadline|date:'c' }}">{{ item.deadline|timeuntil }} left</time></div>{% endif %}
-            <p>{{ item.creator }} · {{ item.created }}</p>{% if item.submitted %}<p>Submitted {{ item.submitted }}</p>{% endif %}<p>{{ item.reason }}</p>{% if item.state != "On hold" %}{{ form.non_field_errors }}{% endif %}
+            <dl class="record-info">
+                <div><dt>Created by</dt><dd>{{ item.creator }}</dd></div>
+                <div><dt>Created</dt><dd>{{ item.created|date:"j M Y · g:i a" }}</dd></div>
+                {% if item.submitted %}<div><dt>Submitted</dt><dd>{{ item.submitted|date:"j M Y · g:i a" }}</dd></div>{% endif %}
+            </dl>
+            {% if item.reason %}<p>{{ item.reason }}</p>{% endif %}{% if item.state != "On hold" %}{{ form.non_field_errors }}{% endif %}
         {% if item.state == "On hold" and is_admin or item.state == "On hold" and write_sales and user.submit_bookings %}<form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<div class="row"><button name="action" value="save">Save draft</button><button class="primary" name="action" value="submit">Submit for approval</button></div></form>
-    {% else %}{% if pricing %}<h2>₹{{ item.price }}</h2>{% endif %}<p>{{ item.terms }}</p>{% endif %}
+    {% else %}{% if pricing and item.price != None %}<h2>₹{{ item.price|floatformat:"-2g" }}</h2>{% endif %}<p>{{ item.terms }}</p>{% endif %}
     {% if can_decide and item.state == "Pending approval" %}<form method="post"
                                                                 data-confirm="Book {{ item.flat.number }} for {{ item.lead.customer.name }}?">{% csrf_token %}<button class="primary" name="action" value="approve">Approve booking</button></form>{% endif %}
     {% if write_sales or can_decide %}

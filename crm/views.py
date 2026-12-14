@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -145,6 +145,60 @@ def home(request):
     )
 
 
+def sales_list(request, template, rows, field, **context):
+    """Count each state within the user's current search, before selecting a tab."""
+    key = "stage" if template == "leads" else "status"
+    current = request.GET.get(key, "")
+    counts = dict(
+        rows.order_by().values(field).annotate(n=Count("pk")).values_list(field, "n")
+    )
+    if current:
+        counts.setdefault(current, 0)
+        rows = rows.filter(**{field: current})
+    priority = ["Available", "On hold", "Pending approval", "Booked", "Sold"]
+    labels = [state for state in priority if state in counts]
+    labels.extend(sorted(set(counts) - set(priority)))
+    if template == "leads":
+        stages = list(dict.fromkeys(Stage.objects.values_list("name", flat=True)))
+        if current and current not in stages:
+            stages.append(current)
+        context["stages"] = stages
+        labels = [name for name in stages if name in counts]
+    filters = context.get("filters", request.GET)
+    fields = {"project": "Project", "owner": "Owner"} if template == "leads" else {}
+    if template == "inventory":
+        fields = {
+            "project": "Project", "site": "Site", "tower": "Tower",
+            "floor": "Floor", "layout": "Layout", "min": "Min ₹", "max": "Max ₹",
+        }
+    active_filters = [
+        (title, filters[name]) for name, title in fields.items() if filters.get(name)
+    ]
+    tabs = []
+    for label in ["", *labels]:
+        params = request.GET.copy()
+        params.pop(key, None)
+        if label:
+            params[key] = label
+        tabs.append({
+            "label": label or "All",
+            "count": counts[label] if label else sum(counts.values()),
+            "active": label == current,
+            "url": request.path + ("?" + params.urlencode() if params else ""),
+        })
+    return page(
+        request,
+        template,
+        rows=rows,
+        tabs=tabs,
+        tab_key=key,
+        current=current,
+        active_filters=active_filters,
+        filtered=any(value for name, value in request.GET.items() if name != "lead"),
+        **context,
+    )
+
+
 def lead_list(request):
     qs = leads(request.user)
     query = request.GET.get("q", "").strip()
@@ -156,16 +210,15 @@ def lead_list(request):
         )
     for field, key in (
         ("site__project__code", "project"),
-        ("stage__name", "stage"),
         ("owner__username", "owner"),
     ):
         if request.GET.get(key):
             qs = qs.filter(**{field: request.GET[key]})
-    return page(
+    return sales_list(
         request,
         "leads",
-        rows=qs.order_by("-pk"),
-        stages=Stage.objects.all(),
+        qs.order_by("-pk"),
+        "stage__name",
         projects=Project.objects.filter(site__in=sites(request.user)).distinct(),
     )
 
@@ -338,7 +391,6 @@ def inventory(request):
     for key, field in (
         ("q", "number__icontains"),
         ("layout", "layout__icontains"),
-        ("status", "status"),
         ("tower", "floor__tower__name__icontains"),
         ("floor", "floor__name"),
         ("site", "floor__tower__site__name"),
@@ -350,10 +402,11 @@ def inventory(request):
             if key in ("max", "min"):
                 require(admin(u) or u.see_prices)
             rows = rows.filter(**{field: filters[key]})
-    return page(
+    return sales_list(
         request,
         "inventory",
-        rows=rows,
+        rows.order_by("floor__tower__site__project__name", "floor__tower_id", "floor_id", "number"),
+        "status",
         lead=lead,
         filters=filters,
         states=Flat.STATES,
@@ -429,7 +482,7 @@ def booking_list(request):
             | Q(lead__customer__name__icontains=q)
             | Q(state__icontains=q)
         )
-    return page(request, "bookings", rows=rows)
+    return sales_list(request, "bookings", rows, "state")
 
 
 def booking(request, pk):
