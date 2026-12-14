@@ -1,32 +1,111 @@
-{% extends "base.html" %}{% block content %}<h1>Daily attendance review</h1><form class="row"><input type="date" name="date" value="{{ on|date:'Y-m-d' }}"><input name="q" value="{{ request.GET.q }}" placeholder="Employee">
-<select name="site" aria-label="Site"><option value="">All sites</option>{% for s in sites %}<option value="{{ s.pk }}"
-                                                                                                     {% if request.GET.site == s.pk|stringformat:'s' %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
-<select name="role" aria-label="Role"><option value="">All roles</option><option value="sales" {% if request.GET.role == 'sales' %}selected{% endif %}>Sales</option><option value="accounts"
-                                                                                                                                                                             {% if request.GET.role == 'accounts' %}selected{% endif %}>Accounts</option><option value="is_superuser"
-                                                                                                                                                                                                                                                                 {% if request.GET.role == 'is_superuser' %}selected{% endif %}>Admin</option></select>
-<select name="status" aria-label="Status"><option value="">All statuses</option>{% for k in counts %}<option {% if request.GET.status == k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select><button>Apply</button></form>
-<div class="row"><b>{{ team|length }} shown</b>{% for k,v in counts.items %}<span class="pill">{{ k }} · {{ v }}</span>{% endfor %}</div>
-<form method="post" action="/review/bulk/?{{ request.GET.urlencode }}" id="bulk-review">{% csrf_token %}<input type="hidden" name="date" value="{{ on|date:'Y-m-d' }}"><button>Approve selected submissions</button></form>
-{% for row in team %}<section class="panel"><div class="heading">{% if row.status == "Pending verification" %}<label><input form="bulk-review"
-                                                                                                                            type="checkbox"
-                                                                                                                            name="employee"
-                                                                                                                            value="{{ row.employee.pk }}"
-                                                                                                                            data-person="{{ row.employee }}"> Select</label>{% endif %}<h2>{{ row.employee }} · {{ row.day.site|default:"Unassigned" }}</h2><span class="pill">{{ row.status }}</span></div>
-<p>{{ row.policy.start }} – {{ row.policy.end }} {% if row.late %}· Late arrival{% endif %} {% if row.early %}· Early departure{% endif %}</p>
-<div class="columns">{% for p in row.day.punch_set.all %}<div class="row"><img loading="lazy"
-                                                                               width="110"
-                                                                               src="/evidence/{{ p.pk }}/"
-                                                                               alt="Check {{ p.kind }} selfie"><div>Check {{ p.kind }} · {{ p.at }}<p>{{ p.latitude }}, {{ p.longitude }} ± {{ p.accuracy|floatformat:0 }} m</p>
-{% if p.accuracy > 100 %}<span class="urgent">Low accuracy</span>{% endif %}<a target="_blank"
-                                                                               rel="noreferrer"
-                                                                               href="https://www.openstreetmap.org/?mlat={{ p.latitude }}&mlon={{ p.longitude }}#map=17/{{ p.latitude }}/{{ p.longitude }}">View on map</a></div></div>{% endfor %}</div>
-<form method="post" class="row" action="/review/{{ row.employee.pk }}/?{{ request.GET.urlencode }}">{% csrf_token %}<input type="hidden" name="date" value="{{ on|date:'Y-m-d' }}"><select name="status" required aria-label="Decision"><option value="">Decision</option>{% for k in choices %}<option {% if failed_id == row.employee.pk and k == request.POST.status %}selected{% endif %}>{{ k }}</option>{% endfor %}</select><label>Reason<input name="reason" value="{% if failed_id == row.employee.pk %}{{ request.POST.reason }}{% endif %}"></label><label>Approved OT minutes<input type="number"
-                                                                                                                                                                                                                                                                                                                                                                                            min="0"
-                                                                                                                                                                                                                                                                                                                                                                                            max="1440"
-                                                                                                                                                                                                                                                                                                                                                                                            name="overtime_minutes"
-                                                                                                                                                                                                                                                                                                                                                                                            value="{% if failed_id == row.employee.pk %}{{ request.POST.overtime_minutes }}{% else %}{{ row.day.overtime_minutes|default:0 }}{% endif %}"></label><label>Corrected minutes<input type="number"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    name="corrected_minutes"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    min="0"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    max="1440"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    value="{% if failed_id == row.employee.pk %}{{ request.POST.corrected_minutes }}{% else %}{{ row.day.corrected_minutes|default_if_none:'' }}{% endif %}"></label><button class="primary">Record decision</button></form>
-{% if row.day %}{% include "events.html" with events=row.events %}{% endif %}</section>{% empty %}No matching employees.{% endfor %}{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<div class="heading sales-title">
+    <h1>Daily attendance review <span class="result-count">{{ team|length }}</span></h1>
+    <p>{{ on|date:"l, j F Y" }}</p>
+</div>
+<section class="panel tools">
+    <details class="review-filters" open>
+        <summary>Search &amp; filters{% if request.GET.q or request.GET.site or request.GET.role %} · Applied{% endif %}</summary>
+    <form class="work-filters">
+        <label>Date<input type="date" name="date" value="{{ on|date:'Y-m-d' }}"></label>
+        <label>Employee<input name="q" value="{{ request.GET.q }}" placeholder="Username"></label>
+        <label>Site
+            <select name="site">
+                <option value="">All sites</option>
+                {% for s in sites %}<option value="{{ s.pk }}" {% if request.GET.site == s.pk|stringformat:'s' %}selected{% endif %}>{{ s }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Role
+            <select name="role">
+                <option value="">All roles</option>
+                <option value="sales" {% if request.GET.role == 'sales' %}selected{% endif %}>Sales</option>
+                <option value="accounts" {% if request.GET.role == 'accounts' %}selected{% endif %}>Accounts</option>
+                <option value="is_superuser" {% if request.GET.role == 'is_superuser' %}selected{% endif %}>Admin</option>
+            </select>
+        </label>
+        {% if request.GET.status %}<input type="hidden" name="status" value="{{ request.GET.status }}">{% endif %}
+        <button class="primary">Apply</button>
+    </form>
+    </details>
+    <div class="status-tabs" role="group" aria-label="Filter by status">
+        <a href="/review/{% querystring status=None %}" {% if not request.GET.status %}aria-current="page"{% endif %}>All <span>{{ total }}</span></a>
+        {% for k,v in counts.items %}
+            <a href="/review/{% querystring status=k %}" {% if request.GET.status == k %}aria-current="page"{% endif %}>{{ k }} <span>{{ v }}</span></a>
+        {% endfor %}
+        {% if request.GET.status and request.GET.status not in counts %}<a aria-current="page" href="{{ request.get_full_path }}">{{ request.GET.status }} <span>0</span></a>{% endif %}
+        {% if request.GET %}<a class="clear" href="/review/">Reset</a>{% endif %}
+    </div>
+</section>
+{% if future %}
+    <p>Decisions are available on or after the selected date.</p>
+{% elif can_bulk %}
+    <form method="post" action="/review/bulk/?{{ request.GET.urlencode }}" id="bulk-review" class="heading">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ on|date:'Y-m-d' }}">
+        <span role="status">0 selected</span>
+        <button>{% include "glyph.html" with icon="review" %}Approve selected submissions</button>
+    </form>
+{% endif %}
+{% for row in team %}
+    <section class="panel review-card">
+        <div class="heading">
+            <div class="identity-cell">
+                <span class="avatar" aria-hidden="true">{{ row.employee.username|first|upper }}</span>
+                <div>
+                    <h2>{{ row.employee }}</h2>
+                    <p>{{ row.day.site|default:"Unassigned" }}{% if row.policy %} · {{ row.policy.start|time:"g:i a" }} – {{ row.policy.end|time:"g:i a" }}{% endif %}</p>
+                </div>
+            </div>
+            <div class="review-tags">
+                {% if row.late %}{% include "status.html" with value="Late arrival" %}{% endif %}
+                {% if row.early %}{% include "status.html" with value="Early departure" %}{% endif %}
+                {% include "status.html" with value=row.status %}
+                {% if row.selectable %}
+                    <label><input form="bulk-review" type="checkbox" name="employee" value="{{ row.employee.pk }}" data-person="{{ row.employee }}" aria-label="Select {{ row.employee }}"> Select</label>
+                {% endif %}
+            </div>
+        </div>
+        {% if row.day.punch_set.all %}
+            <div class="columns">
+                {% for p in row.day.punch_set.all %}
+                    <div class="evidence">
+                        <img loading="lazy" width="104" src="/evidence/{{ p.pk }}/" alt="Check {{ p.kind }} selfie">
+                        <div>
+                            <b>Check {{ p.kind }} · {{ p.at|date:"g:i a" }}</b>
+                            <p>{{ p.latitude }}, {{ p.longitude }} ± {{ p.accuracy|floatformat:0 }} m</p>
+                            {% if p.accuracy > 100 %}{% include "status.html" with value="Low accuracy" %}{% endif %}
+                            <a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/?mlat={{ p.latitude }}&amp;mlon={{ p.longitude }}#map=17/{{ p.latitude }}/{{ p.longitude }}">View on map</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if row.day.reason %}<p>{{ row.day.reason }}</p>{% endif %}
+        {% if row.closed %}
+            <p>Payroll is closed for this month. Reopen it before changing attendance.</p>
+        {% elif not future %}
+            <details class="decision" {% if failed_id == row.employee.pk or row.selectable %}open{% endif %}>
+                <summary>{% if row.day.reviewer_id %}Change decision{% else %}Review attendance{% endif %}</summary>
+                <form method="post" class="work-filters" action="/review/{{ row.employee.pk }}/?{{ request.GET.urlencode }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="date" value="{{ on|date:'Y-m-d' }}">
+                    <label>Decision
+                        <select name="status" required>
+                            <option value="">Choose status</option>
+                            {% for k in choices %}<option {% if failed_id == row.employee.pk and k == request.POST.status %}selected{% endif %}>{{ k }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label>Reason<input name="reason" value="{% if failed_id == row.employee.pk %}{{ request.POST.reason }}{% endif %}"></label>
+                    <label>Approved OT minutes<input type="number" min="0" max="1440" name="overtime_minutes" value="{% if failed_id == row.employee.pk %}{{ request.POST.overtime_minutes }}{% else %}{{ row.day.overtime_minutes|default:0 }}{% endif %}"></label>
+                    <label>Corrected minutes<input type="number" name="corrected_minutes" min="0" max="1440" value="{% if failed_id == row.employee.pk %}{{ request.POST.corrected_minutes }}{% else %}{{ row.day.corrected_minutes|default_if_none:'' }}{% endif %}"></label>
+                    <button class="primary">Record decision</button>
+                </form>
+            </details>
+        {% endif %}
+        {% if row.day %}{% include "events.html" with events=row.events %}{% endif %}
+    </section>
+{% empty %}
+    <div class="panel no-results">{% include "glyph.html" with icon="review" %}<h2>No matching employees</h2><a href="/review/">Reset filters</a></div>
+{% endfor %}
+{% endblock %}

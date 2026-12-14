@@ -5,6 +5,14 @@ document.addEventListener("submit", event => {
 
 const bulk = document.querySelector("#bulk-review");
 if (bulk) {
+  function updateSelection() {
+    const count = document.querySelectorAll("[data-person]:checked").length;
+    bulk.querySelector("[role=status]").textContent = count + " selected";
+    bulk.querySelector("button").disabled = !count;
+  }
+  document.addEventListener("change", updateSelection);
+  window.addEventListener("pageshow", updateSelection);
+  updateSelection();
   bulk.onsubmit = () => {
     const names = [...document.querySelectorAll("[data-person]:checked")].map(input => input.dataset.person);
     if (!names.length) {
@@ -41,19 +49,30 @@ if (form) {
   function stop() {
     video.srcObject?.getTracks().forEach(track => track.stop());
     capture.disabled = true;
+    video.srcObject = null;
     video.hidden = true;
+    camera.querySelector("span").textContent = "Open camera";
   }
   window.addEventListener("pagehide", stop);
   camera.onclick = async () => {
-    stop();
+    if (video.srcObject) {
+      stop();
+      status.textContent = "";
+      return;
+    }
+    camera.disabled = true;
     try {
       video.srcObject = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720}}});
       video.hidden = false;
       await video.play();
+      camera.querySelector("span").textContent = "Close camera";
       status.textContent = "Position your face in the frame.";
       capture.disabled = false;
     } catch {
+      stop();
       status.textContent = "Camera unavailable. Allow access on HTTPS or localhost, or ask Admin for a manual review.";
+    } finally {
+      camera.disabled = false;
     }
   };
   form.onsubmit = async event => {
@@ -119,7 +138,7 @@ if (drawer) {
     arrangeFilters();
   }
   function arrangeFilters() {
-    document.querySelectorAll("details.filters").forEach(filters => {
+    document.querySelectorAll("details.filters, details.review-filters").forEach(filters => {
       filters.open = !compact.matches;
     });
   }

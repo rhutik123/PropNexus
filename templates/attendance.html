@@ -1,11 +1,71 @@
-{% extends "base.html" %}{% block content %}<h1>My attendance</h1><div class="columns"><section class="panel"><h2>Today · {{ record.status|default:"No submission" }}</h2>
-{% if policy %}<p>Scheduled {{ policy.start }} – {{ policy.end }}</p>{% endif %}
-{% for p in record.punch_set.all %}<p>Check {{ p.kind }} · {{ p.at }}</p>{% endfor %}
-{% if not complete %}
-    <form id="capture" method="post" class="stack">
-        {% csrf_token %}
-        <input name="kind" type="hidden" value="{{ kind }}">
-        {% if kind == "in" %}<label>Location<select name="site"><option value="">Office / other</option>{% for s in sites %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select></label>{% endif %}
-        <p>A live selfie and your current location will be shared with Admin for attendance review.</p>
-        <video autoplay muted playsinline hidden></video><p role="status"></p><button type="button" id="camera">Open camera</button><button class="primary" disabled>Capture & check {{ kind }}</button></form>{% endif %}</section>
-<section class="panel"><h2>Recent days</h2>{% for d in days %}<div class="item"><span>{{ d.date }}</span><div>{{ d.status }}<p>{{ d.reason }}</p></div></div>{% empty %}No attendance yet.{% endfor %}</section></div>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<div class="heading">
+    <h1>My attendance</h1>
+    <p class="with-icon">{% include "glyph.html" with icon="bookings" %}{{ today|date:"l, j F Y" }}</p>
+</div>
+<div class="columns attendance-grid">
+    <section class="panel shift">
+        <div class="heading">
+            <h2 class="with-icon">{% include "glyph.html" with icon="attendance" %}Today</h2>
+            {% include "status.html" with value=record.status|default:"No submission" %}
+        </div>
+        {% if policy %}<p>Scheduled shift · {{ policy.start|time:"g:i a" }} – {{ policy.end|time:"g:i a" }}</p>{% endif %}
+        <div class="punch-times">
+            <div>
+                <span class="with-icon">{% include "glyph.html" with icon="in" %}Check in</span>
+                <strong>{{ punches.in|date:"g:i a"|default:"—" }}</strong>
+            </div>
+            <div>
+                <span class="with-icon">{% include "glyph.html" with icon="out" %}Check out</span>
+                <strong>{{ punches.out|date:"g:i a"|default:"—" }}</strong>
+            </div>
+        </div>
+        {% if record.site %}<p class="with-icon">{% include "glyph.html" with icon="visits" %}{{ record.site }}</p>{% endif %}
+        {% if closed %}
+            <p>Payroll for this month is closed.</p>
+        {% elif not complete %}
+            <form id="capture" method="post" class="stack">
+                {% csrf_token %}
+                <input name="kind" type="hidden" value="{{ kind }}">
+                {% if kind == "in" %}
+                    <label>Location
+                        <select name="site">
+                            <option value="">Office / other</option>
+                            {% for s in sites %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+                <p>Checking {{ kind }} shares a live selfie and your current location with your attendance reviewer.</p>
+                <video autoplay muted playsinline hidden></video>
+                <p role="status"></p>
+                <button type="button" id="camera">{% include "glyph.html" with icon="camera" %}<span>Open camera</span></button>
+                <button class="primary" disabled>Capture &amp; check {{ kind }}</button>
+            </form>
+        {% elif record.status == "Pending verification" %}
+            <p>Both times are recorded. Your submission is waiting for review.</p>
+        {% elif record.reason %}<p>{{ record.reason }}</p>{% endif %}
+    </section>
+    <section class="panel recent">
+        <h2 class="with-icon">{% include "glyph.html" with icon="bookings" %}Recent days</h2>
+        {% for d in days %}
+            <div class="recent-day">
+                <div class="heading">
+                    <b>{{ d.date|date:"D, j M Y" }}</b>
+                    {% include "status.html" with value=d.status %}
+                </div>
+                <div class="punch-log">
+                    {% for p in d.punch_set.all %}<span>Check {{ p.kind }} · {{ p.at|date:"g:i a" }}</span>{% endfor %}
+                </div>
+                {% if d.reason %}<p>{{ d.reason }}</p>{% endif %}
+            </div>
+        {% empty %}
+            <div class="empty-work">
+                {% include "glyph.html" with icon="attendance" %}
+                <b>No attendance yet</b>
+                <p>Your check-ins and reviews will appear here.</p>
+            </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

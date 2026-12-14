@@ -56,3 +56,6 @@ Added a brand mark, account avatar, light, dark and system buttons, dashboard ic
 
 ## Modernize sales lists and detail pages across desktop and mobile
 Updated Leads, Flat inventory and Bookings with consistent search, scoped status counts, saved views, responsive cards, deadlines and clearer record details. All 25 Django tests passed. Verified both themes on six list and detail pages in Chrome at eight widths from 320 to 1360 px, including saved searches, status tabs and lead matching after clearing filters.
+
+## Refresh attendance, daily reviews and payroll for both themes and mobile
+Added shift and punch cards, camera close controls, compact attendance review filters, evidence panels and eligible bulk selection. Added a permission-scoped monthly payroll roster, total breakdown and outstanding-day filter. All 27 Django tests passed. Checked light and dark themes at seven widths from 320 to 1360 px using Chrome and a temporary database, including simulated camera and location capture, single and bulk decisions, and draft calculation.

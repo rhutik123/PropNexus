@@ -1,11 +1,104 @@
-{% extends "base.html" %}{% block content %}<div class="heading"><h1>Payroll</h1>{% if is_admin %}<a href="/setup/crm/policy/">Policy versions</a>{% endif %}</div>
-<form class="row"><select name="employee" required aria-label="Employee"><option value="">Employee</option>{% for e in employees %}<option value="{{ e.pk }}" {% if e == employee %}selected{% endif %}>{{ e }}</option>{% endfor %}</select><input name="month" type="month" required value="{{ month|date:'Y-m' }}"><button>View period</button></form>
-{% if employee %}<section class="panel"><h2>{{ employee }} · {{ month|date:"F Y" }}</h2>
-    {% if record %}<b>{% if record.final %}Final{% else %}Draft{% endif %} · ₹{{ record.amount }}</b><p>Adjustment ₹{{ record.adjustment }}{% if record.reason %} · {{ record.reason }}{% endif %}</p>{% endif %}
-    <form class="row" method="post" data-confirm="Apply this payroll change?">{% csrf_token %}{% if not record.final %}<label>Adjustment<input name="adjustment"
-                                                                                                                                               type="number"
-                                                                                                                                               step=".01"
-                                                                                                                                               value="{% if errors %}{{ request.POST.adjustment }}{% else %}{{ record.adjustment|default:0 }}{% endif %}"></label>{% endif %}<label>Reason<input name="reason" value="{% if errors %}{{ request.POST.reason }}{% elif not record.final %}{{ record.reason }}{% endif %}"></label>
-    {% if record.final %}<button name="action" value="reopen">Reopen</button>{% else %}<button name="action" value="draft">Calculate draft</button>{% if record %}<button class="primary" name="action" value="final">Finalize</button>{% endif %}{% endif %}</form>
-    <p>Monthly rates use scheduled days in the month. Daily and hourly rates use approved attendance. Overtime requires approved minutes. Review outstanding days before closing.</p>
-    {% for line in record.inputs %}<details><summary>{{ line.date }} · {{ line.status }} · ₹{{ line.pay }} {% if line.pending %}· Needs review{% endif %}</summary><p>Policy from {{ line.policy.effective }} · {{ line.policy.basis }} ₹{{ line.policy.rate }} · {{ line.policy.start }}–{{ line.policy.end }} · {{ line.minutes }} minutes</p><p>Overtime {{ line.attendance.overtime_minutes }} minutes × {{ line.policy.overtime_multiplier }} · {{ line.attendance.reason }}</p></details>{% endfor %}</section>{% endif %}{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<div class="heading">
+    <h1>Payroll</h1>
+    {% if is_admin %}<a class="button" href="/setup/crm/policy/">{% include "glyph.html" with icon="settings_home" %}Policy versions</a>{% endif %}
+</div>
+<form class="panel work-filters period-picker">
+    <label>Employee
+        <select name="employee">
+            <option value="">All employees</option>
+            {% for e in employees %}<option value="{{ e.pk }}" {% if e == employee %}selected{% endif %}>{{ e }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>Month<input name="month" type="month" required value="{{ month|date:'Y-m' }}"></label>
+    <button class="primary">View period</button>
+</form>
+{% if not employee %}
+    <section class="panel roster">
+        <div class="heading"><h2 class="with-icon">{% include "glyph.html" with icon="payroll" %}{{ month|date:"F Y" }}</h2><p>{{ roster|length }} employee{{ roster|length|pluralize }}</p></div>
+        {% for person,pay in roster %}
+            <a class="pay-person" href="?employee={{ person.pk }}&amp;month={{ month|date:'Y-m' }}">
+                <div class="identity-cell"><span class="avatar" aria-hidden="true">{{ person.username|first|upper }}</span><b>{{ person }}</b></div>
+                {% if pay.final %}{% include "status.html" with value="Final" %}
+                {% elif pay %}{% include "status.html" with value="Draft" %}
+                {% else %}{% include "status.html" with value="Not calculated" %}{% endif %}
+                <span class="pay-value">{% if pay %}₹{{ pay.amount|floatformat:"2g" }}{% else %}View period{% endif %}</span>
+                {% include "glyph.html" with icon="arrow" %}
+            </a>
+        {% empty %}<p>No employees assigned for payroll.</p>{% endfor %}
+    </section>
+{% else %}
+    <section class="panel pay-sheet">
+        <div class="heading">
+            <div class="identity-cell">
+                <span class="avatar" aria-hidden="true">{{ employee.username|first|upper }}</span>
+                <div><h2>{{ employee }}</h2><p>{{ month|date:"F Y" }}</p></div>
+            </div>
+            {% if record.final %}{% include "status.html" with value="Final" %}
+            {% elif record %}{% include "status.html" with value="Draft" %}
+            {% else %}{% include "status.html" with value="Not calculated" %}{% endif %}
+        </div>
+        {% if record %}
+            <dl class="pay-summary">
+                <div><dt>Attendance pay</dt><dd>₹{{ subtotal|floatformat:"2g" }}</dd></div>
+                <div><dt>Adjustment</dt><dd>₹{{ record.adjustment|floatformat:"2g" }}</dd></div>
+                <div><dt>Total pay</dt><dd>₹{{ record.amount|floatformat:"2g" }}</dd></div>
+            </dl>
+            {% if record.reason %}<p>{{ record.reason }}</p>{% endif %}
+            {% if pending %}
+                <p class="notice">{{ pending }} day{{ pending|pluralize }} still need{{ pending|pluralize:"s," }} review. Resolve attendance and recalculate the draft before finalizing.</p>
+            {% endif %}
+        {% else %}
+            <p>Calculate a draft to see daily pay and any attendance entries that need review.</p>
+        {% endif %}
+        <form class="pay-actions" method="post" data-confirm="Apply this payroll change for {{ employee }} in {{ month|date:'F Y' }}?">
+            {% csrf_token %}
+            {% if not record.final %}
+                <label>Adjustment (₹)<input name="adjustment" type="number" step=".01" value="{% if errors %}{{ request.POST.adjustment }}{% else %}{{ record.adjustment|default:0 }}{% endif %}"></label>
+            {% endif %}
+            <label>{% if record.final %}Reason for reopening{% else %}Reason{% endif %}
+                <input name="reason" {% if record.final %}required{% endif %} value="{% if errors %}{{ request.POST.reason }}{% elif not record.final %}{{ record.reason }}{% endif %}">
+            </label>
+            {% if record.final %}
+                <button name="action" value="reopen">Reopen</button>
+            {% else %}
+                <button {% if not record or pending %}class="primary"{% endif %} name="action" value="draft">Calculate draft</button>
+                {% if record %}<button class="primary" name="action" value="final" {% if pending %}disabled{% endif %}>Finalize</button>{% endif %}
+            {% endif %}
+        </form>
+        <details class="pay-help">
+            <summary>How pay is calculated</summary>
+            <p>Monthly rates use scheduled days in the month. Daily and hourly rates use approved attendance. Overtime requires approved minutes.</p>
+        </details>
+    </section>
+    {% if record %}
+        <section class="panel breakdown">
+            <div class="heading">
+                <h2 class="with-icon">{% include "glyph.html" with icon="bookings" %}Daily breakdown</h2>
+                {% if pending %}<label><input type="checkbox" id="pending-only"> Needs review only ({{ pending }})</label>{% endif %}
+            </div>
+            {% for line in record.inputs %}
+                <details class="pay-day" {% if line.pending %}data-pending{% endif %}>
+                    <summary>
+                        <time datetime="{{ line.date }}">{{ line.date }}</time>
+                        {% include "status.html" with value=line.status %}
+                        {% if line.pending %}<span class="pay-warning">Needs review</span>{% endif %}
+                        <b>₹{{ line.pay|floatformat:"2g" }}</b>
+                        {% include "glyph.html" with icon="arrow" %}
+                    </summary>
+                    <dl class="record-info">
+                        <div><dt>Policy effective</dt><dd>{{ line.policy.effective }}</dd></div>
+                        <div><dt>{{ line.policy.basis }} rate</dt><dd>₹{{ line.policy.rate|floatformat:"2g" }}</dd></div>
+                        <div><dt>Shift</dt><dd>{{ line.policy.start|slice:":5" }} – {{ line.policy.end|slice:":5" }}</dd></div>
+                        <div><dt>Minutes</dt><dd>{% if line.minutes != None %}{{ line.minutes }}{% else %}—{% endif %}</dd></div>
+                        <div><dt>Overtime</dt><dd>{{ line.attendance.overtime_minutes|default:0 }} min × {{ line.policy.overtime_multiplier }}</dd></div>
+                    </dl>
+                    {% if line.attendance.reason %}<p>{{ line.attendance.reason }}</p>{% endif %}
+                    {% if line.pending and can_review_employee and line.date <= today_iso %}<a class="button" href="/review/?date={{ line.date }}&amp;q={{ employee.username|urlencode }}">Review attendance</a>{% endif %}
+                </details>
+            {% empty %}<p>No daily entries in this period.</p>{% endfor %}
+        </section>
+    {% endif %}
+{% endif %}
+{% endblock %}

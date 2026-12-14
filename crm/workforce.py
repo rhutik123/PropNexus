@@ -94,7 +94,10 @@ def attendance(request):
         kind=action,
         complete=complete,
         sites=sites(u),
-        days=u.day_set.order_by("-date")[:30],
+        today=today,
+        punches={p.kind: p.at for p in record.punch_set.all()} if record else {},
+        days=u.day_set.prefetch_related("punch_set").order_by("-date")[:30],
+        closed=u.payroll_set.filter(month=month_start(today), final=True).exists(),
         policy=policy_for(u, today),
     )
 
@@ -147,8 +150,19 @@ def review(request, errors=None):
     ) | Employee.objects.filter(day__date=on)
     team = []
     counts = {}
+    closed = set(
+        Payroll.objects.filter(
+            employee__in=allowed, month=month_start(on), final=True
+        ).values_list("employee_id", flat=True)
+    )
+    future = on > timezone.localdate()
     for employee in employees.filter(pk__in=allowed).distinct().order_by("username"):
-        day = employee.day_set.filter(date=on).first()
+        day = (
+            employee.day_set.select_related("site__project")
+            .prefetch_related("punch_set")
+            .filter(date=on)
+            .first()
+        )
         policy = policy_for(employee, on)
         status = day.status if day else "No submission"
         if not day and policy and str(on.isoweekday()) not in policy.weekdays:
@@ -178,6 +192,14 @@ def review(request, errors=None):
                 day=day,
                 status=status,
                 policy=policy,
+                closed=employee.pk in closed,
+                selectable=(
+                    not future
+                    and employee.pk not in closed
+                    and status == "Pending verification"
+                    and not day.reviewer_id
+                    and len(day.punch_set.all()) == 2
+                ),
                 late=late,
                 early=early,
                 events=history(day) if day else [],
@@ -191,6 +213,9 @@ def review(request, errors=None):
         failed_id=request.resolver_match.kwargs.get("pk"),
         on=on,
         counts=counts,
+        total=sum(counts.values()),
+        future=future,
+        can_bulk=any(row["selectable"] for row in team),
         choices=DECISIONS,
         sites=sites(request.user),
     )
@@ -328,7 +353,7 @@ def calculate(employee, month):
 
 @transaction.atomic
 def payroll(request, errors=None):
-    employees = personnel(request.user, "manage_payroll")
+    employees = personnel(request.user, "manage_payroll").order_by("username")
     employee = None
     record = None
     month = (
@@ -379,9 +404,29 @@ def payroll(request, errors=None):
             record.save()
             audit(request.user, record, action, reason, before)
             return redirect(request.get_full_path())
+    roster = []
+    if not employee:
+        periods = {
+            pay.employee_id: pay
+            for pay in Payroll.objects.filter(employee__in=employees, month=month)
+            .only("employee_id", "amount", "final")
+        }
+        roster = [(person, periods.get(person.pk)) for person in employees]
     return page(
         request,
         "payroll",
+        roster=roster,
+        today_iso=timezone.localdate().isoformat(),
+        can_review_employee=bool(
+            employee and (
+                admin(request.user) or (
+                    request.user.review_attendance
+                    and personnel(request.user, "review_attendance").filter(pk=employee.pk).exists()
+                )
+            )
+        ),
+        pending=sum(1 for line in record.inputs if line.get("pending")) if record else 0,
+        subtotal=record.amount - record.adjustment if record else None,
         errors=errors,
         employees=employees,
         employee=employee,

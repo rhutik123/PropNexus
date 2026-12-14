@@ -246,6 +246,38 @@ class Workflows(TestCase):
             302,
         )
 
+    def test_closed_period_hides_attendance_actions(self):
+        today = timezone.localdate()
+        Payroll.objects.create(
+            employee=self.sales, month=today.replace(day=1), amount=0, final=True, inputs=[]
+        )
+        self.assertNotContains(self.client.get("/attendance/"), 'id="camera"')
+        self.client.force_login(self.admin)
+        response = self.client.get("/review/", {"q": self.sales.username})
+        self.assertContains(response, "Payroll is closed")
+        self.assertNotContains(response, "Record decision")
+        self.assertNotContains(response, 'id="bulk-review"')
+
+    def test_payroll_roster_and_pending_days(self):
+        manager = Employee.objects.create_user(
+            "paymanager", manage_payroll=True, change_password=False
+        )
+        manager.managed_people.add(self.sales)
+        Payroll.objects.create(
+            employee=self.sales, month=timezone.localdate().replace(day=1),
+            amount=1010, adjustment=10,
+            inputs=[{"date": timezone.localdate().isoformat(), "status": "No submission",
+                     "pending": True, "pay": "0.00"}],
+        )
+        self.client.force_login(manager)
+        roster = self.client.get("/payroll/")
+        self.assertEqual([person for person, _ in roster.context["roster"]], [self.sales])
+        period = self.client.get("/payroll/", {"employee": self.sales.pk})
+        self.assertEqual(period.context["pending"], 1)
+        self.assertEqual(period.context["subtotal"], 1000)
+        self.assertContains(period, "1 day still needs review")
+        self.assertNotContains(period, 'href="/review/?date=')
+
     def test_payroll(self):
         on = date(2026, 1, 30)
         Policy.objects.create(
