@@ -15,3 +15,6 @@ Added enquiry and customer handling, follow-ups, imports, pricing visibility, lo
 
 ## Add private documents and workforce workflows
 Stored originals separately from optional OCR. Implemented attendance capture and review, effective-dated policy calculation, frozen payroll inputs and reopening. Draft business defaults need management validation. UI and tests pending.
+
+## Connect Django and HTMX workspaces with compiled Tailwind assets
+Dashboards, reports, camera capture and workflow screens integrated. Twelve authenticated pages responded HTTP 200. Deployment settings check, pip check and direct dependency audit passed. Full flow testing next.

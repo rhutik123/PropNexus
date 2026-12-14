@@ -1,0 +1,18 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Estate{% endblock %} · Operations</title>
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"includeIndicatorStyles":false}'>
+<link rel="stylesheet" href="{% static 'app.css' %}"><script src="{% static 'htmx.min.js' %}" defer></script><script src="{% static 'app.js' %}" defer></script>
+</head><body hx-history="false">
+{% if user.is_authenticated %}
+<header><nav><a class="brand" href="/">Estate<span>.</span></a>
+<div class="links"><a href="/">Overview</a>
+{% if sales %}<a href="/leads/">Leads</a><a href="/inventory/">Inventory</a><a href="/bookings/">Bookings</a>{% endif %}
+{% if user.attendance or is_admin %}<a href="/attendance/">Attendance</a>{% endif %}
+{% if is_admin %}<a href="/review/">Review</a><a href="/payroll/">Payroll</a>{% endif %}
+{% if finance %}<a href="/bills/">Bills</a>{% endif %}<a href="/reports/">Reports</a>
+{% if is_admin %}<a href="/setup/">Setup</a>{% endif %}</div>
+<details class="account"><summary>{{ user.username }}</summary><div class="panel"><a href="/password/">Password</a>{% if is_admin %}<a href="/mfa/">Authenticator</a><a href="/setup/crm/audit/">Audit log</a>{% endif %}<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form></div></details></nav></header>
+{% endif %}
+<main>{% for m in messages %}<p class="notice">{{ m }}</p>{% endfor %}
+{% block content %}{% endblock %}</main></body></html>

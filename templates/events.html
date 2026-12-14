@@ -1,0 +1,1 @@
+<details class="panel"><summary>Change history</summary>{% for event in events %}<p>{{ event.at }} · {{ event.actor|default:"System" }} · {{ event.action }} {% if is_admin %}{{ event.reason }}{% endif %}</p>{% endfor %}</details>

@@ -1,22 +1,44 @@
-"""
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
+from django.contrib.auth.views import LogoutView
 from django.urls import path
+from crm import views as v, documents as d, workforce as w, accounts as a, reports as r
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("",v.home,name="home"),
+    path("setup/",admin.site.urls),
+    path("login/",a.signin,name="login"),
+    path("login/<str:role>/",a.signin,name="signin"),
+    path("logout/",LogoutView.as_view(),name="logout"),
+    path("password/",a.password,name="password"),
+    path("mfa/",a.mfa,name="mfa"),
+    path("leads/",v.lead_list,name="leads"),
+    path("leads/new/",v.lead_form,name="new_lead"),
+    path("leads/<int:pk>/",v.lead_detail,name="lead"),
+    path("leads/<int:pk>/edit/",v.lead_form,name="edit_lead"),
+    path("leads/<int:pk>/contact/",v.edit_related,{"kind":"contact"},name="contact"),
+    path("leads/<int:pk>/activity/",v.edit_related,{"kind":"activity"},name="activity"),
+    path("leads/<int:pk>/activity/<int:child>/",v.edit_related,{"kind":"activity"},name="edit_activity"),
+    path("inventory/",v.inventory,name="inventory"),
+    path("inventory/new/",v.edit_flat,name="new_flat"),
+    path("inventory/import/",v.import_flats,name="import_flats"),
+    path("inventory/<int:pk>/",v.flat_detail,name="flat"),
+    path("inventory/<int:pk>/edit/",v.edit_flat,name="edit_flat"),
+    path("bookings/",v.booking_list,name="bookings"),
+    path("bookings/<int:pk>/",v.booking,name="booking"),
+    path("bookings/<int:pk>/loan/",v.edit_related,{"kind":"loan"},name="loan"),
+    path("bookings/<int:pk>/loan/<int:child>/",v.edit_related,{"kind":"loan"},name="edit_loan"),
+    path("bookings/<int:pk>/attach/<str:kind>/",d.attach,name="attach"),
+    path("files/<int:pk>/",d.download,name="file"),
+    path("files/<int:pk>/extract/",d.extract,name="extract"),
+    path("bills/",d.repository,name="bills"),
+    path("bills/new/",d.bill_form,name="new_bill"),
+    path("bills/<int:pk>/",d.bill,name="bill"),
+    path("bills/<int:pk>/edit/",d.bill_form,name="edit_bill"),
+    path("attendance/",w.attendance,name="attendance"),
+    path("review/",w.review,name="review"),
+    path("review/<int:pk>/",w.decide,name="decide"),
+    path("evidence/<int:pk>/",d.evidence,name="evidence"),
+    path("payroll/",w.payroll,name="payroll"),
+    path("reports/",r.reports,name="reports"),
+    path("export/<str:kind>/",r.export,name="export"),
 ]

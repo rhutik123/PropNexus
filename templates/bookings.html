@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<h1>Holds & bookings</h1><form class="row"><input name="q" placeholder="Flat, customer or status" value="{{ request.GET.q }}"><button>Search</button></form><section class="panel">{% for b in rows %}{% include "reservation_row.html" %}{% empty %}No reservations yet.{% endfor %}</section>{% endblock %}

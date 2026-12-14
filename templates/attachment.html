@@ -1,0 +1,1 @@
+<form method="post" action="attach/{{ kind }}/" enctype="multipart/form-data" class="stack">{% csrf_token %}<input type="hidden" name="loan" value="{{ l.pk }}"><input name="title" required placeholder="Document name"><input name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg"><button>Attach document</button></form>

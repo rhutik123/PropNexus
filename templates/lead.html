@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}<div class="heading"><div><p>{{ item.site }} · {{ item.stage }}</p><h1>{{ item.customer.name }}</h1></div>
+<a class="button primary" href="/inventory/?lead={{ item.pk }}">Find a flat</a></div>
+<div class="columns"><section class="panel"><h2>Enquiry</h2><p>{{ item.customer.mobile }} · {{ item.customer.alternate }} · {{ item.customer.email }}</p>
+<p>{{ item.source }} · {{ item.enquiry_date }} · {{ item.owner }}</p><b>{{ item.layout }} {% if item.budget %}· ₹{{ item.budget }}{% endif %}</b><p>{{ item.preferences }} {{ item.lost_reason }}</p>
+{% if write_sales %}<div class="row"><a href="edit/">Edit lead</a><a href="contact/">Edit contact</a><a href="/leads/new/?customer={{ item.customer_id }}">Add project interest</a></div>{% endif %}
+<h2>Customer enquiries</h2>{% for other in related %}<a class="item" href="/leads/{{ other.pk }}/">{{ other.site }} · {{ other.stage }}</a>{% endfor %}</section>
+<section class="panel"><div class="heading"><h2>Activity</h2>{% if write_sales %}<a class="button" href="activity/">Log activity</a>{% endif %}</div>
+{% for a in activities %}<div class="item"><div><b>{{ a.kind }} · {{ a.status }}</b><p>{{ a.notes }}</p><small>{{ a.created }} · {{ a.author }} {% if a.due %}· Due {{ a.due }}{% endif %}</small></div>{% if write_sales %}<a href="activity/{{ a.pk }}/">Update</a>{% endif %}</div>{% empty %}No activity recorded.{% endfor %}</section></div>
+<section class="panel"><h2>Holds & bookings</h2>{% for b in records %}{% include "reservation_row.html" %}{% empty %}No reservations yet.{% endfor %}</section>{% endblock %}
