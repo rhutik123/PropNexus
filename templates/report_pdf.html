@@ -6,7 +6,7 @@ p {margin:5pt 0}
 </style>
 <h1>PropNexus</h1>
 <p>Operations report · {{ period.start|default:"Beginning" }} to {{ period.end|default:"Present" }}</p>
-{% for heading,items in sections.items %}
-<h2>{{ heading }}</h2>
-{% for label,value in items %}<p>{{ label }} · <b>{{ value }}</b></p>{% empty %}<p>No records.</p>{% endfor %}
+{% for report in sections %}
+<h2>{{ report.heading }}</h2>
+{% for label,value in report.rows %}<p>{{ label }} · <b>{{ value }}</b></p>{% empty %}<p>No records.</p>{% endfor %}
 {% endfor %}

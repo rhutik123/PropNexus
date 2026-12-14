@@ -8,12 +8,14 @@
         <meta name="htmx-config"
               content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"includeIndicatorStyles":false}'>
         <script src="{% static 'theme.js' %}"></script>
+        <link rel="icon" href="{% static 'mark.svg' %}">
         <link rel="stylesheet" href="{% static 'app.css' %}">
         <script src="{% static 'htmx.min.js' %}" defer></script>
         <script src="{% static 'app.js' %}" defer></script>
     </head>
     <body hx-history="false">
         {% if user.is_authenticated %}
+            {% include "icons.html" %}
             <a class="skip" href="#content">Skip to content</a>
             <aside id="sidebar">
                 <a class="brand" href="/">PropNexus<span>.</span></a>
@@ -32,7 +34,6 @@
                         </div>
                     {% endfor %}
                 </nav>
-                {% include "icons.html" %}
             </aside>
             <dialog id="menu" aria-label="Navigation">
                 <button type="button" id="close-menu" aria-label="Close navigation" autofocus>&times;</button>
@@ -52,8 +53,13 @@
                 </div>
                 {% include "theme.html" %}
                 <details class="account">
-                    <summary>{{ user.username }}</summary>
+                    <summary aria-label="Account for {{ user.username }}">
+                        <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+                        <span class="username">{{ user.username }}</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
                     <div class="panel">
+                        <p class="account-name">{{ user.username }}</p>
                         <a href="/password/">Change password</a>
                         {% if is_admin %}<a href="/mfa/">Authenticator</a>{% endif %}
                         <form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>

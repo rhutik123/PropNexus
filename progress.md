@@ -50,3 +50,6 @@ Added a modal drawer, touch-friendly actions, responsive dashboard cards and col
 
 ## Keep report data out of the navigation sidebar
 Separated sidebar groups from report sections to fix the missing links on Reports. Regression test passed for administrator, sales and accounts users with valid and invalid dates.
+
+## Refresh PropNexus themes, dashboards and interactive reports
+Added a brand mark, account avatar, light, dark and system buttons, dashboard icons, report totals, comparison bars, date presets and grouped exports. Verified the PDF download, date validation, menu behavior and theme switching in isolated Chrome. Checked 18 screens at six widths, fixed narrow date fields and ran all 23 Django tests successfully.

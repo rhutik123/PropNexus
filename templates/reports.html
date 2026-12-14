@@ -1,20 +1,58 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Reports</h1>
-<form class="row">{{ period.as_div }}<button class="primary">Apply dates</button><a href="/reports/">All dates</a></form>
-{% if export_allowed and exports %}
-<section class="panel"><h2>Downloads</h2>
-<form class="row" method="post" data-export>{% csrf_token %}
-<input name="token" type="hidden" value="{{ token }}">
-<button class="primary" formaction="/export/pdf/?{{ request.GET.urlencode }}">Summary PDF</button>
-{% for kind in exports %}<button formaction="/export/{{ kind }}/?{{ request.GET.urlencode }}">{{ kind|title }} CSV</button>{% endfor %}
-</form></section>
-{% endif %}
-<div class="columns">
-{% for heading,items in sections.items %}
-<section class="panel"><h2>{{ heading }}</h2>
-{% for label,value in items %}<div class="item"><span>{{ label }}</span><b>{{ value }}</b></div>
-{% empty %}No records.{% endfor %}</section>
-{% endfor %}
+<div class="heading">
+    <h1>Reports</h1>
+    {% if export_allowed and exports %}
+        <details class="exports">
+            <summary class="button primary">
+                <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-download"></use></svg>
+                Export
+            </summary>
+            <form class="panel" method="post" data-export>
+                {% csrf_token %}
+                <input name="token" type="hidden" value="{{ token }}">
+                <button class="primary" formaction="/export/pdf/?{{ request.GET.urlencode }}">Summary PDF</button>
+                {% for kind in exports %}
+                    <button formaction="/export/{{ kind }}/?{{ request.GET.urlencode }}">{{ kind|title }} CSV</button>
+                {% endfor %}
+            </form>
+        </details>
+    {% endif %}
+</div>
+<form class="panel report-filters">
+    <div class="row">
+        {{ period.as_div }}
+        <button class="primary">Apply dates</button>
+    </div>
+    <div class="ranges">
+        <a href="/reports/" {% if not period.start.value and not period.end.value %}aria-current="page"{% endif %}>All dates</a>
+        <a href="?start={{ week_start|date:'Y-m-d' }}&amp;end={{ today|date:'Y-m-d' }}" {% if period.cleaned_data.start == week_start and period.cleaned_data.end == today %}aria-current="page"{% endif %}>Last 7 days</a>
+        <a href="?start={{ month_start|date:'Y-m-d' }}&amp;end={{ today|date:'Y-m-d' }}" {% if period.cleaned_data.start == month_start and period.cleaned_data.end == today and month_start != week_start %}aria-current="page"{% endif %}>Month to date</a>
+    </div>
+</form>
+<div class="columns reports">
+    {% for report in sections %}
+        <section class="panel report" data-kind="{{ report.icon }}">
+            <div class="report-title">
+                <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-{{ report.icon }}"></use></svg>
+                <h2>{{ report.heading }}</h2>
+                {% if report.total != None %}<strong>{{ report.total }}</strong>{% endif %}
+            </div>
+            {% if report.icon == "inventory" %}<small>Live snapshot across all dates</small>{% endif %}
+            {% for label,value in report.rows %}
+                <div class="report-row">
+                    <span>{{ label }}</span>
+                    {% if report.total %}
+                        <progress value="{{ value }}" max="{{ report.total }}" aria-label="{{ label }} share of total"></progress>
+                    {% endif %}
+                    <b>{{ value }}</b>
+                </div>
+            {% empty %}
+                <p>No records.</p>
+            {% endfor %}
+        </section>
+    {% empty %}
+        {% if not period.errors %}<p>No reports are available for your role.</p>{% endif %}
+    {% endfor %}
 </div>
 {% endblock %}

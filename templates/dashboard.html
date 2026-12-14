@@ -11,10 +11,10 @@
                                                                     name="today"
                                                                     {% if request.GET.today %}checked{% endif %}> Due today</label>{% endif %}<button>Apply</button></form></div>
         <div class="metrics">
-        {% if is_admin %}<a href="#reviews">Pending bookings<strong>{{ pending.count }}</strong></a><a href="?project={{ chosen }}&today=1">Reviews due today<strong>{{ today.count }}</strong></a>
-    {% else %}<a href="#leads">New leads<strong>{{ new.count }}</strong></a><a href="#follow">Open follow-ups<strong>{{ due.count }}</strong></a><a href="#reviews">Pending bookings<strong>{{ pending.count }}</strong></a>{% endif %}
-    <a href="#holds">{% if is_admin %}Flats on hold{% else %}Holds expiring in 24h{% endif %}<strong>{{ holds.count }}</strong></a>
-    <a href="/inventory/?status=Available&project={{ chosen }}">Available flats<strong>{{ available }}</strong></a>
+        {% if is_admin %}<a href="#reviews"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-bookings"></use></svg>Pending bookings<strong>{{ pending.count }}</strong></a><a href="?project={{ chosen }}&today=1"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-review"></use></svg>Reviews due today<strong>{{ today.count }}</strong></a>
+    {% else %}<a href="#leads"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-leads"></use></svg>New leads<strong>{{ new.count }}</strong></a><a href="#follow"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-visits"></use></svg>Open follow-ups<strong>{{ due.count }}</strong></a><a href="#reviews"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-bookings"></use></svg>Pending bookings<strong>{{ pending.count }}</strong></a>{% endif %}
+    <a href="#holds"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-attendance"></use></svg>{% if is_admin %}Flats on hold{% else %}Holds expiring in 24h{% endif %}<strong>{{ holds.count }}</strong></a>
+    <a href="/inventory/?status=Available&project={{ chosen }}"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-inventory"></use></svg>Available flats<strong>{{ available }}</strong></a>
 </div>
 <div class="columns">
     <section class="panel" id="reviews"><h2>Booking review queue</h2>{% for b in reviews %}{% include "reservation_row.html" %}{% empty %}<p>No pending reviews in this view.</p>{% endfor %}</section>

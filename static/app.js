@@ -91,18 +91,17 @@ document.addEventListener("submit", event => {
   }
 });
 
-const accountMenu = document.querySelector("details.account");
-if (accountMenu) {
+document.querySelectorAll("details.account, details.exports").forEach(menu => {
   document.addEventListener("click", event => {
-    if (!accountMenu.contains(event.target)) accountMenu.open = false;
+    if (!menu.contains(event.target)) menu.open = false;
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && accountMenu.open) {
-      accountMenu.open = false;
-      accountMenu.querySelector("summary").focus();
+    if (event.key === "Escape" && menu.open) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
     }
   });
-}
+});
 
 const drawer = document.getElementById("menu");
 if (drawer) {

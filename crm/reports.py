@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import uuid
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django import forms
@@ -58,24 +59,35 @@ def data_sets(user, period):
     return data
 
 
-def summary(user, period, data):
-    sections = {}
+@dataclass
+class ReportSection:
+    icon: str
+    heading: str
+    rows: list
+    total: int | None = None
 
-    def counts(label, rows, *fields):
+
+def summary(user, period, data):
+    sections = []
+
+    def counts(icon, label, rows, *fields):
         grouped = rows.values(*fields).annotate(total=Count("id")).order_by(*fields)
-        sections[label] = [
+        items = [
             (" · ".join(str(row[f] or "Company") for f in fields), row["total"])
             for row in grouped
         ]
+        sections.append(ReportSection(icon, label, items, sum(n for _, n in items)))
 
     if "leads" in data:
         counts(
+            "inventory",
             "Current inventory",
             data["inventory"],
             "floor__tower__site__project__name",
             "status",
         )
         counts(
+            "leads",
             "Pipeline by enquiry date",
             data["leads"],
             "site__project__name",
@@ -83,24 +95,27 @@ def summary(user, period, data):
             "stage__name",
         )
         counts(
+            "bookings",
             "Reservations created",
             data["bookings"],
             "lead__site__project__name",
             "state",
         )
         visits = Activity.objects.filter(lead__in=leads(user), kind="Site visit")
-        counts("Site visits logged", period.apply(visits, "created__date"), "status")
+        counts("visits", "Site visits logged", period.apply(visits, "created__date"), "status")
         if admin(user) or user.see_loans:
             loans = Loan.objects.filter(
                 booking__in=bookings(user, include_reviews=False)
             )
             counts(
+                "loans",
                 "Loans by application date",
                 period.apply(loans, "application_date"),
                 "status",
             )
     if "bills" in data:
         counts(
+            "bills",
             "Bills uploaded",
             data["bills"].filter(archived=False),
             "project__name",
@@ -108,9 +123,9 @@ def summary(user, period, data):
         )
     if admin(user) or user.review_attendance:
         days = Day.objects.filter(employee__in=personnel(user, "review_attendance"))
-        counts("Attendance", period.apply(days, "date"), "status")
+        counts("attendance", "Attendance", period.apply(days, "date"), "status")
     if "payroll" in data:
-        sections["Payroll by month"] = [
+        items = [
             (
                 f"{r.month:%b %Y} · {r.employee} · "
                 + ("Final" if r.final else "Draft"),
@@ -120,13 +135,21 @@ def summary(user, period, data):
             .select_related("employee")
             .order_by("-month", "employee_id")
         ]
+        sections.append(ReportSection("payroll", "Payroll by month", items))
     return sections
 
 
 def reports(request):
     expire_due()
     period = Period(request.GET)
-    context = {"period": period, "token": uuid.uuid4()}
+    today = timezone.localdate()
+    context = {
+        "period": period,
+        "token": uuid.uuid4(),
+        "today": today,
+        "month_start": today.replace(day=1),
+        "week_start": today - timedelta(days=6),
+    }
     if period.is_valid():
         data = data_sets(request.user, period)
         context.update(sections=summary(request.user, period, data), exports=data)
