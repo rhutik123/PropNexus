@@ -12,3 +12,6 @@ SQLite migrated. Local admin created. Added versioned policies, account permissi
 
 ## Implement scoped lead and reservation workflows
 Added enquiry and customer handling, follow-ups, imports, pricing visibility, loan tracking, locked flat transitions and automatic expiry on access. Scheduled expiry command available. Routes, rendering and tests pending.
+
+## Add private documents and workforce workflows
+Stored originals separately from optional OCR. Implemented attendance capture and review, effective-dated policy calculation, frozen payroll inputs and reopening. Draft business defaults need management validation. UI and tests pending.
