@@ -60,7 +60,7 @@ def save_view(request, module):
 
 
 def page(request, template, **context):
-    return render(request, template + ".html", context)
+    return render(request, template + ".html", context, status=400 if context.get("errors") else 200)
 
 
 def editable(user):
@@ -418,11 +418,13 @@ def booking(request, pk):
         del form.fields["price"]
     if request.method == "POST" and form.is_valid():
         action = request.POST.get("action", "")
-        result = transition(
-            u, pk, action, request.POST.get("reason", ""), **form.cleaned_data
-        )
-        messages.success(request, result)
-        return redirect("booking", pk)
+        try:
+            result = transition(u, pk, action, request.POST.get("reason", ""), **form.cleaned_data)
+        except ValidationError as exc:
+            form.add_error(None,exc)
+        else:
+            messages.success(request, result)
+            return redirect("booking", pk)
     loans = []
     if admin(u) or u.see_loans:
         for loan in obj.loan_set.all():
@@ -435,6 +437,7 @@ def booking(request, pk):
         form=form,
         events=history(obj),
         docs=obj.document_set.all(),
+        errors=form.non_field_errors(),
         loans=loans,
     )
 

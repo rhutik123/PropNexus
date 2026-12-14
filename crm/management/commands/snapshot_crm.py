@@ -14,7 +14,7 @@ class Command(BaseCommand):
     def handle(self, **options):
         folder = settings.BASE_DIR / "backups"
         folder.mkdir(mode=0o700, exist_ok=True)
-        target = folder / timezone.localtime().strftime("estate-%Y%m%d-%H%M%S-%f.zip")
+        target = folder / timezone.localtime().strftime("propnexus-%Y%m%d-%H%M%S-%f.zip")
         temp = target.with_suffix(".partial")
         try:
             with zipfile.ZipFile(temp, "x", zipfile.ZIP_DEFLATED) as archive:
@@ -28,7 +28,7 @@ class Command(BaseCommand):
                     call_command(
                         "dumpdata", "crm", "otp_totp", natural_foreign=True, stdout=data
                     )
-                    archive.writestr("estate.json", data.getvalue())
+                    archive.writestr("propnexus.json", data.getvalue())
                     names = list(Document.objects.values_list("file", flat=True))
                     names.extend(Punch.objects.values_list("photo", flat=True))
                 for name in set(names):

@@ -11,7 +11,7 @@
         <section class="panel">
             <span class="pill">{{ item.state }}</span>
             {% if item.deadline %}<div class="urgent">{% if item.state == "On hold" %}Hold expires{% else %}Review due{% endif %} {{ item.deadline }} · <time data-until="{{ item.deadline|date:'c' }}">{{ item.deadline|timeuntil }} left</time></div>{% endif %}
-            <p>{{ item.creator }} · {{ item.created }}</p>{% if item.submitted %}<p>Submitted {{ item.submitted }}</p>{% endif %}<p>{{ item.reason }}</p>
+            <p>{{ item.creator }} · {{ item.created }}</p>{% if item.submitted %}<p>Submitted {{ item.submitted }}</p>{% endif %}<p>{{ item.reason }}</p>{% if item.state != "On hold" %}{{ form.non_field_errors }}{% endif %}
         {% if item.state == "On hold" and is_admin or item.state == "On hold" and write_sales and user.submit_bookings %}<form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<div class="row"><button name="action" value="save">Save draft</button><button class="primary" name="action" value="submit">Submit for approval</button></div></form>
     {% else %}{% if pricing %}<h2>₹{{ item.price }}</h2>{% endif %}<p>{{ item.terms }}</p>{% endif %}
     {% if is_admin and item.state == "Pending approval" %}<form method="post"
@@ -21,9 +21,9 @@
               class="row"
               data-confirm="Confirm this change to the reservation?">
             {% csrf_token %}
-            {% if item.state == "Pending approval" %}<input name="reason" required placeholder="Reason">{% if is_admin %}<button name="action" value="extend">Extend deadline</button><button name="action" value="reject">Reject</button>{% endif %}<button name="action" value="withdraw">Withdraw</button>
-    {% elif item.state == "On hold" and can_extend %}<input name="reason" required placeholder="Reason"><button name="action" value="extend">Extend hold</button><button name="action" value="release">Release</button>
-    {% elif item.state == "Booked" and is_admin %}<input name="reason" required placeholder="Reason or evidence"><button name="action" value="sold">Mark sold</button><button name="action" value="cancel">Cancel booking</button>{% endif %}</form>{% endif %}</section>
+            {% if item.state == "Pending approval" %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason">{% if is_admin %}<button name="action" value="extend">Extend deadline</button><button name="action" value="reject">Reject</button>{% endif %}<button name="action" value="withdraw">Withdraw</button>
+    {% elif item.state == "On hold" and can_extend %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason"><button name="action" value="extend">Extend hold</button><button name="action" value="release">Release</button>
+    {% elif item.state == "Booked" and is_admin %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason or evidence"><button name="action" value="sold">Mark sold</button><button name="action" value="cancel">Cancel booking</button>{% endif %}</form>{% endif %}</section>
 <section class="panel"><h2>Supporting documents</h2>{% for name in item.flat.site.project.required_documents %}<p>Required · {{ name }}</p>{% endfor %}
     {% for doc in docs %}<a href="/files/{{ doc.pk }}/"
                             target="_blank"
@@ -33,5 +33,7 @@
     {% endif %}
 </section>
 </div>
-{% if loan_access %}<section class="panel"><div class="heading"><h2>Loans</h2>{% if write_sales %}<a href="loan/">Add loan</a>{% endif %}</div>{% for l in loans %}<details><summary>{{ l.lender }} · {{ l.status }} · {{ l.reference }}</summary><p>Applied ₹{{ l.applied }} {{ l.application_date }} · Sanctioned ₹{{ l.sanctioned }} {{ l.sanction_date }} · Disbursed {{ l.disbursement_date }}</p><p>{{ l.notes }}</p>{% for event in l.changes %}<p>{{ event.at }} · {{ event.after.status }} · {{ event.actor }}</p>{% endfor %}
+{% if loan_access %}<section class="panel"><div class="heading"><h2>Loans</h2>{% if write_sales %}<a href="loan/">Add loan</a>{% endif %}</div>{% for l in loans %}<details><summary>{{ l.lender }} · {{ l.status }} · {{ l.reference }}</summary><p>Applied ₹{{ l.applied }}{% if l.application_date %} on {{ l.application_date }}{% endif %}
+        · Sanctioned {% if l.sanctioned != None %}₹{{ l.sanctioned }}{% else %}—{% endif %}{% if l.sanction_date %} on {{ l.sanction_date }}{% endif %}
+        · Disbursed {{ l.disbursement_date|default_if_none:"—" }}</p><p>{{ l.notes }}</p>{% for event in l.changes %}<p>{{ event.at }} · {{ event.after.status }} · {{ event.actor }}</p>{% endfor %}
 {% for doc in l.document_set.all %}<a href="/files/{{ doc.pk }}/">{{ doc.title }}</a>{% endfor %}{% if write_sales %}<a href="loan/{{ l.pk }}/">Update loan</a>{% include "attachment.html" with kind="loan" %}{% endif %}</details>{% endfor %}</section>{% endif %}{% include "events.html" %}{% endblock %}

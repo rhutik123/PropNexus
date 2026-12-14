@@ -11,7 +11,7 @@ from .security import require, audit
 
 
 def signin(request, role="sales"):
-    require(role in ("admin", "sales", "accounts"))
+    require(role in ("admin", "sales", "accounts", "attendance"))
     if request.user.is_authenticated:
         return redirect("home")
     form = AuthenticationForm(request, data=request.POST or None)
@@ -20,10 +20,11 @@ def signin(request, role="sales"):
         if (
             user.is_superuser
             or (role == "accounts" and user.accounts)
-            or (role == "sales" and (user.sales or user.attendance))
+            or (role == "sales" and user.sales)
+            or (role == "attendance" and user.attendance)
         ):
             login(request, user)
-            return redirect("home")
+            return redirect({"accounts":"bills","attendance":"attendance"}.get(role,"home"))
         form.add_error(None, "Choose a workspace assigned to your account.")
     return render(request, "login.html", {"form": form, "role": role})
 
@@ -42,9 +43,10 @@ def password(request):
 
 def mfa(request):
     require(request.user.is_superuser)
-    device, created = TOTPDevice.objects.get_or_create(
-        user=request.user, name="Estate", defaults={"confirmed": False}
-    )
+    devices = TOTPDevice.objects.filter(user=request.user)
+    device = devices.order_by("-confirmed","id").first()
+    if device is None:
+        device = devices.create(user=request.user,name="PropNexus",confirmed=False)
     if request.method == "POST":
         if device.verify_token(request.POST.get("token", "")):
             device.confirmed = True

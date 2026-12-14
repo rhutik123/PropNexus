@@ -1,0 +1,18 @@
+html:root, html:root[data-theme] {
+  --primary:#186c57;
+  --secondary:#105440;
+  --header-bg:#104d3d;
+  --header-color:#e4fff4;
+  --branding-color:#ecfff7;
+  --breadcrumbs-bg:#19634f;
+  --breadcrumbs-fg:#cdf7e9;
+  --button-bg:#14634d;
+  --button-hover-bg:#114e3f;
+  --default-button-bg:#105440;
+  --default-button-hover-bg:#083b30;
+  --font-family-primary:system-ui,sans-serif;
+}
+html:root[data-theme="light"] { --link-fg:#125d49; --link-hover-color:#073e31; }
+html:root[data-theme="dark"] { --link-fg:#99e7cf; --link-hover-color:#ccffef; }
+.module, .submit-row { border-radius:10px; overflow:hidden; }
+#site-name { font-weight:600; letter-spacing:-.03em; }

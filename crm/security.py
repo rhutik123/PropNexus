@@ -109,9 +109,19 @@ class AccessMiddleware:
         from django.http import HttpResponseBadRequest
 
         if isinstance(exception, ValidationError):
-            return render(
-                request, "invalid.html", {"errors": exception.messages}, status=400
-            )
+            from . import workforce
+            route = request.resolver_match.url_name
+            if route in ("decide", "bulk_review"):
+                return workforce.review(request, exception.messages)
+            if route == "payroll":
+                return workforce.payroll(request, exception.messages)
+            destinations = {"import_flats":"/inventory/", "extract":"/bills/"}
+            url = destinations.get(route, request.get_full_path())
+            if route == "attach":
+                url = "/bookings/%s/" % request.resolver_match.kwargs["pk"]
+            if route == "merge":
+                url = "/leads/%s/" % request.resolver_match.kwargs["pk"]
+            return render(request,"invalid.html",{"errors":exception.messages,"return_url":url},status=400)
         if isinstance(exception, (ValueError, OverflowError)):
             return HttpResponseBadRequest("Invalid number, date or record ID.")
         return None

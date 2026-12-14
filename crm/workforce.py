@@ -121,10 +121,10 @@ def times(day, policy):
     return minutes, late, early
 
 
-def review(request):
+def review(request,errors=None):
     require(admin(request.user))
     on = (
-        date.fromisoformat(request.GET["date"])
+        date.fromisoformat(request.POST["date"]) if errors else date.fromisoformat(request.GET["date"])
         if request.GET.get("date")
         else timezone.localdate()
     )
@@ -170,7 +170,7 @@ def review(request):
     return page(
         request,
         "review",
-        team=team,
+        team=team,errors=errors, failed_id=request.resolver_match.kwargs.get("pk"),
         on=on,
         counts=counts,
         choices=DECISIONS,
@@ -299,7 +299,7 @@ def calculate(employee, month):
 
 
 @transaction.atomic
-def payroll(request):
+def payroll(request,errors=None):
     require(admin(request.user))
     employees = Employee.objects.all()
     employee = None
@@ -314,7 +314,7 @@ def payroll(request):
             employees.select_for_update(), pk=request.GET["employee"]
         )
         record = employee.payroll_set.filter(month=month).first()
-        if request.method == "POST":
+        if request.method == "POST" and not errors:
             action = request.POST.get("action")
             reason = request.POST.get("reason", "").strip()
             before = snapshot(record) if record else {}
@@ -354,7 +354,7 @@ def payroll(request):
             return redirect(request.get_full_path())
     return page(
         request,
-        "payroll",
+        "payroll",errors=errors,
         employees=employees,
         employee=employee,
         record=record,

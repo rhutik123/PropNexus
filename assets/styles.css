@@ -33,10 +33,10 @@
   .account .panel { @apply absolute right-0 top-8 z-10 min-w-48 shadow-lg; }
   .panel { @apply grid gap-3 content-start bg-white border border-rule rounded-2xl p-4 md:p-6 min-w-0 break-words; }
   .narrow,.login { @apply mx-auto w-full max-w-xl; }
-  .login { @apply max-w-sm mt-10 md:mt-20 grid gap-6; }
+  .login { @apply max-w-md mt-10 md:mt-20 grid gap-6; }
   .identity { @apply text-center; }
   .identity .brand { @apply text-4xl; }
-  .tabs { @apply grid grid-cols-3 gap-1 bg-emerald-50 p-1 rounded-lg text-center; }
+  .tabs { @apply grid grid-cols-2 gap-1 bg-emerald-50 p-1 rounded-lg text-center; }
   .tabs a { @apply py-2; }
   .tabs .active { @apply bg-white shadow-sm rounded-md; }
   .stack,.stack>div:not(.row) { @apply grid gap-2 min-w-0; }
@@ -56,4 +56,26 @@
   .errorlist { @apply text-red-800; }
   .helptext { @apply text-xs; }
   button:disabled { @apply opacity-50; }
+}
+
+.theme-login { display:flex; justify-content:end; padding: 1rem 1.5rem 0; }
+.theme-picker { margin-left:auto; font-size: .8rem; }
+.account { margin-left:0; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink:#e6f2ed;
+  --color-brand:#92e1c4;
+  --color-rule:#38544c;
+  --color-white:#162a25;
+  --color-emerald-50:#214239;
+  --color-emerald-900:#9aebcd;
+  --color-amber-50:#43321b;
+  --color-amber-900:#ffcf8c;
+  --color-red-800:#ffafa9;
+  body { background:#0c1916; }
+  p, small, .helptext { color:#adc5bc; }
+  input,select,textarea { border-color:#48685f; }
+  .metrics a { background:#1b382f; }
+  .primary { color:#0c261e; }
+  .tabs .active { color:#b3f5df; }
 }

@@ -1,1 +1,1 @@
-{% extends "base.html" %}{% block content %}<section class="panel narrow"><h1>Check your submission</h1>{% for error in errors %}<p>{{ error }}</p>{% endfor %}<a href="{{ request.path }}">Return to form</a></section>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="panel narrow"><h1>Check your submission</h1>{% for error in errors %}<p>{{ error }}</p>{% endfor %}<a href="{{ return_url }}">Return to form</a></section>{% endblock %}

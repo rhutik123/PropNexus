@@ -15,8 +15,8 @@ from .models import (
 )
 from .security import snapshot, audit
 
-admin.site.site_header = "Estate / Administration"
-admin.site.site_title = "Estate"
+admin.site.site_header = "PropNexus / Administration"
+admin.site.site_title = "PropNexus"
 admin.site.index_title = "Company setup"
 admin.site.has_permission = lambda request: (
     request.user.is_active and request.user.is_superuser

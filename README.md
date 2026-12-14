@@ -1,4 +1,4 @@
-# Estate CRM
+# PropNexus CRM
 
 Run in PowerShell from the CRM folder using the prepared virtual environment.
 
@@ -48,7 +48,7 @@ For a cutover, pause writes and capture a fresh archive. Use a fresh database an
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py restore_crm 'backups\estate-YYYYMMDD-HHMMSS-ffffff.zip'
+.\.venv\Scripts\python.exe manage.py restore_crm 'backups\propnexus-YYYYMMDD-HHMMSS-ffffff.zip'
 ```
 
 Check account permissions, overall counts and a sample of original files before resuming writes. Restore imports CRM and authenticator records. Sessions, login throttling records and Django admin history are environment-local. CRM audit records travel with the archive.

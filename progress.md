@@ -32,3 +32,6 @@ Final local verification
 - Django deployment check passed against production-mode settings. Installed Python and npm dependency audits found no known vulnerabilities. These checks cover specific controls and cannot certify every deployment.
 - Local instance running at http://127.0.0.1:8000/login/admin/ with no sample business records. See README.md for defaults, daily backups, restore, and rollout details.
 - Management decisions remain for actual payroll rules, holiday calendars, required booking files, retention and recovery administrators. OCR provides reviewable text, limited to five pages. Map evidence opens through an external map link.
+
+## Rename CRM to PropNexus and preserve workflow context
+Added light, dark and system modes, matching setup preferences, backwards-compatible backup reads, dedicated attendance login, optional loan labels, and form recovery for review, booking and payroll. Existing 13 tests passed. Backup administrator assignment remains with the owner.
