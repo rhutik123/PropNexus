@@ -90,3 +90,16 @@ document.addEventListener("submit", event => {
     event.target.elements.token.value = crypto.randomUUID();
   }
 });
+
+const accountMenu = document.querySelector("details.account");
+if (accountMenu) {
+  document.addEventListener("click", event => {
+    if (!accountMenu.contains(event.target)) accountMenu.open = false;
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && accountMenu.open) {
+      accountMenu.open = false;
+      accountMenu.querySelector("summary").focus();
+    }
+  });
+}

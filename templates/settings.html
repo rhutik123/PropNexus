@@ -1,7 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="heading"><h1>Company settings</h1><a href="/setup/">Advanced administration</a></div>
-<div class="tiles">{% for module in modules %}<a class="panel" href="/settings/{{ module }}/"><h2>{{ module|title }} →</h2></a>{% endfor %}</div>
+<div class="columns">
+    <section class="panel">
+        <h2>Property structure</h2>
+        <a class="item" href="/settings/projects/">Projects</a>
+        <a class="item" href="/settings/sites/">Sites</a>
+        <a class="item" href="/settings/towers/">Towers</a>
+        <a class="item" href="/settings/floors/">Floors</a>
+        <a class="button" href="/inventory/new/">Add flat</a>
+    </section>
+    <section class="panel">
+        <h2>Team and business rules</h2>
+        <a class="item" href="/settings/employees/">Employees &amp; access</a>
+        <a class="item" href="/setup/crm/stage/">Sales stages</a>
+        <a class="item" href="/settings/categories/">Bill categories</a>
+        <a class="item" href="/setup/crm/policy/">Payroll policies</a>
+    </section>
+</div>
 <div class="columns">
 <section class="panel">
 <h2>Administrator access</h2>
@@ -16,5 +32,5 @@
 {% empty %}No active lockouts.{% endfor %}
 <a href="/setup/axes/accessattempt/">All sign-in attempts</a></section>
 </div>
-<div class="row"><a href="/setup/crm/stage/">Sales stages</a><a href="/setup/crm/policy/">Payroll policies</a><a href="/inventory/new/">Add flat</a></div>
+
 {% endblock %}

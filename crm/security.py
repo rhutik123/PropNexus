@@ -3,6 +3,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Q
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from .models import Audit, Bill, Booking, Flat, Lead, Site, SavedView, Employee
@@ -121,7 +122,7 @@ def navigation(request):
         if module in ("leads", "inventory", "bookings", "bills")
         else None
     )
-    return dict(
+    access = dict(
         saved_views=saved,
         is_admin=admin(u),
         reviewer=admin(u) or u.review_attendance,
@@ -136,6 +137,41 @@ def navigation(request):
         export_allowed=admin(u) or u.export,
         can_extend=admin(u) or u.manage_holds,
     )
+
+
+    groups = {
+        "Workspace": [
+            ("home", "Dashboard", access["sales"]),
+            ("reports", "Reports", True),
+        ],
+        "Sales": [
+            ("leads", "Leads", access["sales"]),
+            ("inventory", "Flat inventory", access["sales"]),
+            ("bookings", "Bookings", access["booking_access"]),
+        ],
+        "People": [
+            ("attendance", "My attendance", admin(u) or u.attendance),
+            ("review", "Attendance review", access["reviewer"]),
+            ("payroll", "Payroll", access["pay_manager"]),
+        ],
+        "Finance": [("bills", "Bills", access["finance"])],
+        "Administration": [
+            ("settings_home", "Company settings", admin(u)),
+            ("admin:crm_audit_changelist", "Audit log", admin(u)),
+        ],
+    }
+    sections = {}
+    for group, items in groups.items():
+        for name, label, visible in items:
+            if not visible:
+                continue
+            url = reverse(name)
+            current = request.path == url or (url != "/" and request.path.startswith(url))
+            item = dict(name=name, label=label, url=url, current=current)
+            sections.setdefault(group, []).append(item)
+            if current:
+                access.update(section=group, destination=item)
+    return dict(access, sections=sections)
 
 
 class AccessMiddleware:

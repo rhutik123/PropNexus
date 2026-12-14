@@ -4,7 +4,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>{% block title %}PropNexus{% endblock %} · Operations</title>
+        <title>{% block title %}{{ destination.label|default:"Workspace" }}{% endblock %} · PropNexus</title>
         <meta name="htmx-config"
               content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"includeIndicatorStyles":false}'>
         <script src="{% static 'theme.js' %}"></script>
@@ -14,22 +14,48 @@
     </head>
     <body hx-history="false">
         {% if user.is_authenticated %}
+            <a class="skip" href="#content">Skip to content</a>
+            <aside id="sidebar">
+                <a class="brand" href="/">PropNexus<span>.</span></a>
+                <nav aria-label="Main">
+                    {% for group, links in sections.items %}
+                        <div class="nav-group">
+                            <p>{{ group }}</p>
+                            {% for link in links %}
+                                <a href="{{ link.url }}"{% if link.current %} aria-current="{% if request.path == link.url %}page{% else %}location{% endif %}"{% endif %}>
+                                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                                        <use href="#icon-{{ link.name }}"></use>
+                                    </svg>
+                                    {{ link.label }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </nav>
+                {% include "icons.html" %}
+            </aside>
             <header>
-                <nav>
-                    <a class="brand" href="/">PropNexus<span>.</span></a>
-                    <div class="links">
-                        <a href="/">Overview</a>
-                        {% if sales %}<a href="/leads/">Leads</a><a href="/inventory/">Inventory</a>{% endif %}{% if booking_access %}<a href="/bookings/">Bookings</a>{% endif %}
-                        {% if user.attendance or is_admin %}<a href="/attendance/">Attendance</a>{% endif %}
-                        {% if reviewer %}<a href="/review/">Review</a>{% endif %}{% if pay_manager %}<a href="/payroll/">Payroll</a>{% endif %}
-                        {% if finance %}<a href="/bills/">Bills</a>{% endif %}<a href="/reports/">Reports</a>
-                    {% if is_admin %}<a href="/settings/">Setup</a>{% endif %}</div>
-                    {% include "theme.html" %}
-                    <details class="account"><summary>{{ user.username }}</summary><div class="panel"><a href="/password/">Password</a>{% if is_admin %}<a href="/mfa/">Authenticator</a><a href="/setup/crm/audit/">Audit log</a>{% endif %}<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form></div></details></nav></header>
+                <div class="trail">
+                    {% if destination %}
+                        <span>{{ section }}</span>
+                        {% if request.path != destination.url %}<a href="{{ destination.url }}">{{ destination.label }}</a>
+                        {% else %}<b>{{ destination.label }}</b>{% endif %}
+                    {% else %}Account{% endif %}
+                </div>
+                {% include "theme.html" %}
+                <details class="account">
+                    <summary>{{ user.username }}</summary>
+                    <div class="panel">
+                        <a href="/password/">Change password</a>
+                        {% if is_admin %}<a href="/mfa/">Authenticator</a>{% endif %}
+                        <form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>
+                    </div>
+                </details>
+            </header>
         {% else %}
             <div class="theme-login">{% include "theme.html" %}</div>
         {% endif %}
-        <main>
+        <main id="content" tabindex="-1">
             {% if errors and not form %}<div class="notice" role="alert">{{ errors|join:" " }}</div>{% endif %}{% for m in messages %}<p class="notice">{{ m }}</p>{% endfor %}
             {% if saved_views != None %}
                 {% include "saved.html" %}

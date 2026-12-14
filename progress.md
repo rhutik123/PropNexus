@@ -41,3 +41,6 @@ Implemented company configuration, scoped approval and HR access, project holida
 
 ## Verify PropNexus audit fixes and restrict delegated access
 22 tests passed on file-backed SQLite and a temporary PostgreSQL 18 instance. Verified old and renamed archives restore 139 records, including original file references. Chrome checked dark mode persistence, mobile widths, PDF download, loan display, HTMX flat fields and failed submission recovery using a restored copy. Live SQLite migrated after a backup. Confirmed existing MFA and kept backup administrator assignment with the owner. Delegated approvers receive pending bookings for assigned sites while loan and export scope remain separate.
+
+## Soften dark mode and group role-aware navigation by task
+Added a charcoal theme, grouped sidebar with section highlights and parent links, clearer settings and account menus. Verified with 22 Django tests and isolated Chrome checks for the dashboard, account dismissal, settings navigation and theme switching.
