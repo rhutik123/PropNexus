@@ -9,3 +9,6 @@
 
 ## Add portable data model and access controls
 SQLite migrated. Local admin created. Added versioned policies, account permissions, MFA enrollment, login throttling and database uniqueness for active reservations. Web routes and UI pending.
+
+## Implement scoped lead and reservation workflows
+Added enquiry and customer handling, follow-ups, imports, pricing visibility, loan tracking, locked flat transitions and automatic expiry on access. Scheduled expiry command available. Routes, rendering and tests pending.
