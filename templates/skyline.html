@@ -1,0 +1,63 @@
+<svg class="skyline" viewBox="0 0 460 440" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <linearGradient id="haze" x2="0" y2="1">
+            <stop stop-color="var(--sky)" stop-opacity="0"/>
+            <stop offset="1" stop-color="var(--horizon)"/>
+        </linearGradient>
+        <pattern id="glass" width="23" height="32" patternUnits="userSpaceOnUse">
+            <rect width="23" height="32" fill="#22595a"/>
+            <path d="M1 0v32M12 0v32" stroke="#103c40" stroke-width="2"/>
+            <path d="M4 0v32" stroke="#94cab7" stroke-opacity=".25" stroke-width="3"/>
+        </pattern>
+        <pattern id="slabs" width="118" height="33" patternUnits="userSpaceOnUse">
+            <path fill="var(--stone)" d="M0 0h118v33H0z"/>
+            <path fill="url(#glass)" d="M9 3h100v27H9z"/>
+            <path fill="var(--shadow-wall)" d="M0 0h118v5H0z"/>
+            <path fill="#80b1a6" fill-opacity=".5" d="M0 20h118v10H0z"/>
+            <path stroke="var(--stone)" stroke-width="1.3" d="M0 20h118M34 20v10m44-10v10"/>
+        </pattern>
+        <pattern id="side" width="24" height="33" patternUnits="userSpaceOnUse">
+            <path fill="var(--shadow-wall)" d="M0 0h24v33H0z"/>
+            <path fill="#173e42" d="M5 5h10v23H5z"/>
+            <path fill="#0d3038" d="M0 0h24v5H0z"/>
+        </pattern>
+        <g id="tower">
+            <path d="M-66 0v330H0V0Z" fill="url(#side)" transform="skewY(19)"/>
+            <path d="M0 0h118v330H0Z" fill="url(#slabs)" transform="skewY(-14)"/>
+            <path d="M-70-8 0 16 122-15v-12L0 4-70-20Z" fill="var(--stone)" transform="translate(0 -10)"/>
+            <path d="M-70-30 0-6V6l-70-24Z" fill="var(--shadow-wall)"/>
+            <path d="M0 5v325" stroke="var(--stone)" stroke-width="5"/>
+            <path d="M-26-5v330" stroke="var(--shadow-wall)" stroke-width="6"/>
+            <g fill="var(--lit)" transform="skewY(-14)">
+                <path d="M13 71h20v14H13zM81 137h20v14H81zM58 203h10v14H58zM13 236h20v14H13z"/>
+            </g>
+        </g>
+        <g id="cypress">
+            <path fill="currentColor" d="M-2 0v-14C-21-16-6-95 0-98c6 3 21 82 2 84V0Z"/>
+            <path fill="#457668" opacity=".5" d="M1-17v-74C6-77 15-22 1-17Z"/>
+        </g>
+    </defs>
+    <path fill="url(#haze)" d="M0 0h460v440H0z"/>
+    <circle cx="342" cy="111" r="58" fill="var(--sun)"/>
+    <g stroke="var(--birds)" fill="none" stroke-linecap="round" stroke-width="2">
+        <path d="M78 103q9-2 14 4 1-7 12-11m-47 32q7-2 10 3 2-6 9-8m39-45q5-1 8 2 1-4 7-6"/>
+    </g>
+    <path fill="var(--distant)" d="M0 243h20v-34h28v52h25v-90h33v100h28v-33h25v88h128v-66h26v-83h35v77h36v-48h30V155h24v65h22v220H0z"/>
+    <g fill="var(--shadow-wall)" opacity=".6">
+        <path d="M0 302h14v-60h20v44h34v-23h35v98h287V252h44v22h26v166H0Z"/>
+    </g>
+    <use href="#tower" transform="translate(135 213) scale(.63)"/>
+    <use href="#tower" transform="translate(232 97)"/>
+    <use href="#tower" transform="translate(373 244) scale(.72)"/>
+    <path fill="#143f3d" d="M0 356 182 383l278-27v84H0Z"/>
+    <path d="M0 426 460 369v16L0 440Z" fill="var(--stone)"/>
+    <g color="#13453e">
+        <use href="#cypress" transform="translate(31 386) scale(1.25)"/>
+        <use href="#cypress" transform="translate(57 392) scale(.85)"/>
+        <use href="#cypress" transform="translate(139 395) scale(1.2)"/>
+        <use href="#cypress" transform="translate(164 393) scale(.86)"/>
+        <use href="#cypress" transform="translate(304 380) scale(.92)"/>
+        <use href="#cypress" transform="translate(425 373) scale(1.1)"/>
+    </g>
+    <path fill="#0e3435" d="M0 440v-44q37-49 86-13 37-19 67 10l-137 47Zm150 0 310-48v48Z"/>
+</svg>

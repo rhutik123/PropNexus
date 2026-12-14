@@ -1,22 +1,28 @@
 {% extends "base.html" %}
+{% block title %}{{ role|title }} sign in{% endblock %}
 {% block content %}
-<div class="login">
-    <div class="identity">
+<section class="sign-in">
+    <div class="brand-scene">
         <span class="brand">PropNexus<span>.</span></span>
         <p>Real estate operations</p>
+        {% include "skyline.html" %}
     </div>
-    <section class="panel">
-        <h1>{{ role|title }} sign in</h1>
-        <div class="tabs">
-            <a href="/login/sales/" {% if role == 'sales' %}class="active"{% endif %}>Sales</a>
-            <a href="/login/admin/" {% if role == 'admin' %}class="active"{% endif %}>Admin</a>
-            <a href="/login/accounts/" {% if role == 'accounts' %}class="active"{% endif %}>Accounts</a>
-            <a href="/login/attendance/" {% if role == 'attendance' %}class="active"{% endif %}>Attendance</a>
-        </div>
-        <form method="post" class="stack">
-            {% csrf_token %}{{ form.as_div }}
-            <button class="primary">Sign in</button>
+    <div class="sign-in-fields">
+        <h1>Sign in</h1>
+        <nav class="workspaces" aria-label="Choose a workspace">
+            <p>Workspace</p>
+            <a href="/login/sales/" {% if role == 'sales' %}aria-current="page"{% endif %}>{% include "glyph.html" with icon="leads" %}Sales</a>
+            <a href="/login/admin/" {% if role == 'admin' %}aria-current="page"{% endif %}>{% include "glyph.html" with icon="shield" %}Admin</a>
+            <a href="/login/accounts/" {% if role == 'accounts' %}aria-current="page"{% endif %}>{% include "glyph.html" with icon="payroll" %}Accounts</a>
+            <a href="/login/attendance/" {% if role == 'attendance' %}aria-current="page"{% endif %}>{% include "glyph.html" with icon="attendance" %}Attendance</a>
+        </nav>
+        <form class="auth-form" method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="auth-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% include "credential.html" with field=form.username %}
+            {% include "credential.html" with field=form.password %}
+            <button class="primary">Sign in to {{ role|title }}{% include "glyph.html" with icon="in" %}</button>
         </form>
-    </section>
-</div>
+    </div>
+</section>
 {% endblock %}

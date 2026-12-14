@@ -14,8 +14,8 @@
         <script src="{% static 'app.js' %}" defer></script>
     </head>
     <body hx-history="false">
-        {% if user.is_authenticated %}
-            {% include "icons.html" %}
+        {% include "icons.html" %}
+        {% if user.is_authenticated and not auth_step %}
             <a class="skip" href="#content">Skip to content</a>
             <aside id="sidebar">
                 <a class="brand" href="/">PropNexus<span>.</span></a>
@@ -67,7 +67,10 @@
                 </details>
             </header>
         {% else %}
-            <div class="theme-login">{% include "theme.html" %}</div>
+            <div class="theme-login">
+                {% if auth_step %}<span class="brand">PropNexus<span>.</span></span>{% endif %}
+                {% include "theme.html" %}
+            </div>
         {% endif %}
         <main id="content" tabindex="-1">
             {% if errors and not form %}<div class="notice" role="alert">{{ errors|join:" " }}</div>{% endif %}{% for m in messages %}<p class="notice">{{ m }}</p>{% endfor %}

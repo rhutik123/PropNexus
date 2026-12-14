@@ -375,6 +375,38 @@ class Workflows(TestCase):
         self.client.force_login(self.admin)
         self.assertNotContains(self.client.get("/inventory/"), "Two bed")
 
+    def test_sign_in_workspace_choices(self):
+        self.client.logout()
+        for role in ("sales", "admin", "accounts", "attendance"):
+            response = self.client.get(f"/login/{role}/")
+            self.assertContains(response, f'href="/login/{role}/" aria-current="page"')
+            self.assertContains(response, 'autocomplete="current-password"')
+            self.assertContains(response, 'type="password"')
+
+    def test_password_change_error_and_success(self):
+        self.sales.set_password("Old-pass-640!")
+        self.sales.change_password = True
+        self.sales.save()
+        self.client.force_login(self.sales)
+        response = self.client.get("/password/")
+        self.assertNotContains(response, 'id="sidebar"')
+        self.assertContains(response, "Confirm new password")
+        data = {
+            "old_password": "Old-pass-640!",
+            "new_password1": "Replacement-640!",
+            "new_password2": "Mismatch-640!",
+        }
+        invalid = self.client.post("/password/", data)
+        self.assertTrue(invalid.context["form"].errors)
+        for value in data.values():
+            self.assertNotContains(invalid, value)
+        data["new_password2"] = data["new_password1"]
+        self.assertRedirects(self.client.post("/password/", data), "/")
+        self.sales.refresh_from_db()
+        self.assertFalse(self.sales.change_password)
+        self.assertTrue(self.sales.check_password(data["new_password1"]))
+        self.assertContains(self.client.get("/password/"), 'id="sidebar"')
+
     def test_staff_password_change(self):
         self.sales.change_password = True
         self.sales.save()
@@ -385,14 +417,27 @@ class Workflows(TestCase):
         from django_otp.oath import totp
 
         self.client.force_login(self.admin)
-        self.assertEqual(self.client.get("/mfa/").status_code, 200)
+        import base64
+
+        enrollment = self.client.get("/mfa/")
         device = TOTPDevice.objects.get()
+        manual_key = base64.b32encode(device.bin_key).decode().rstrip("=")
+        self.assertContains(enrollment, manual_key)
+        self.assertContains(enrollment, "data:image/png;base64,")
         self.assertRedirects(
             self.client.post("/mfa/", {"token": totp(device.bin_key)}), "/"
         )
+        verified = self.client.get("/mfa/")
+        self.assertContains(verified, "This session is verified.")
+        self.assertNotContains(verified, manual_key)
         self.client.logout()
         self.client.force_login(self.admin)
         self.assertRedirects(self.client.get("/setup/"), "/mfa/")
+        challenge = self.client.get("/mfa/")
+        self.assertContains(challenge, 'autocomplete="one-time-code"')
+        self.assertNotContains(challenge, manual_key)
+        self.assertNotContains(challenge, "data:image/png;base64,")
+        self.assertNotContains(challenge, 'id="sidebar"')
 
     def test_reject_and_withdraw(self):
         for action, actor in (("reject", self.admin), ("withdraw", self.sales)):
@@ -597,7 +642,9 @@ class Workflows(TestCase):
 
         c = Client(REMOTE_ADDR="127.0.0.51")
         for _ in range(settings.AXES_FAILURE_LIMIT):
-            c.post("/login/", dict(username=self.sales.username, password="invalid"))
+            result = c.post("/login/", dict(username=self.sales.username, password="invalid"))
+        self.assertTemplateUsed(result, "locked.html")
+        self.assertContains(result, "15 minutes", status_code=result.status_code)
         attempt = AccessAttempt.objects.filter(username=self.sales.username).first()
         self.assertIsNotNone(attempt)
         self.assertEqual(self.client.get("/settings/").status_code, 403)

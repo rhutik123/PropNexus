@@ -1,6 +1,50 @@
-{% extends "base.html" %}{% block content %}<section class="panel narrow"><h1>Authenticator</h1>
-{% if qr %}<p>Scan this code in your authenticator app and enter its current code to enable two-step sign-in.</p><img src="data:image/png;base64,{{ qr }}" alt="Authenticator setup">{% endif %}
-<form method="post" class="stack">{% csrf_token %}<label>One-time code<input name="token"
-                                                                             required
-                                                                             autocomplete="one-time-code"
-                                                                             inputmode="numeric"></label><button class="primary">Verify</button></form></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Authenticator{% endblock %}
+{% block content %}
+<section class="panel account-card{% if qr %} enroll{% endif %}">
+    <div class="auth-heading">
+        {% include "glyph.html" with icon="shield" %}
+        <div>
+            <h1>{% if qr %}Set up authenticator{% elif verified %}Authenticator{% else %}Verify your sign-in{% endif %}</h1>
+            <p>{{ user.username }} · Administrator</p>
+        </div>
+    </div>
+    {% if verified %}
+        <div class="verified-state">
+            {% include "status.html" with value="Active" %}
+            <p>Two-step sign-in is enabled. This session is verified.</p>
+        </div>
+        <a href="/settings/" class="button primary">Company settings</a>
+    {% else %}
+        <div class="auth-steps">
+            {% if qr %}
+                <div class="enroll-key">
+                    <h2>1. Add PropNexus</h2>
+                    <p>Scan this QR code with your authenticator app.</p>
+                    <img src="data:image/png;base64,{{ qr }}" alt="Authenticator setup QR code">
+                    <details>
+                        <summary>Enter a setup key instead</summary>
+                        <p>Choose a time-based account and enter this private key. Keep it secret.</p>
+                        <code>{{ setup_key }}</code>
+                    </details>
+                </div>
+            {% endif %}
+            <form method="post" class="auth-form token-form">
+                {% csrf_token %}
+                {% if qr %}<h2>2. Confirm setup</h2>{% endif %}
+                <p id="code-help">Enter the {{ digits }}-digit code shown for PropNexus in your authenticator app.</p>
+                <div class="credential">
+                    <label for="token">One-time code</label>
+                    <input id="token" name="token" required type="text" inputmode="numeric"
+                           autocomplete="one-time-code" pattern="[0-9]{% templatetag openbrace %}{{ digits }}{% templatetag closebrace %}"
+                           minlength="{{ digits }}" maxlength="{{ digits }}" placeholder="{% if digits == 8 %}00000000{% else %}000000{% endif %}"
+                           aria-describedby="code-help{% if error %} code-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>
+                </div>
+                {% if error %}<p class="auth-error" id="code-error" role="alert">{{ error }}</p>{% endif %}
+                <button class="primary">{% if qr %}Enable authenticator{% else %}Verify code{% endif %}</button>
+            </form>
+        </div>
+        {% if auth_step %}{% include "auth_exit.html" %}{% endif %}
+    {% endif %}
+</section>
+{% endblock %}

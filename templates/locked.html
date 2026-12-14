@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Sign-in paused{% endblock %}
+{% block content %}
+<section class="panel account-card">
+    <div class="auth-heading">{% include "glyph.html" with icon="lock" %}<h1>Sign-in paused</h1></div>
+    <p>Too many unsuccessful attempts. Try again {% if cooloff_timedelta %}in {% widthratio cooloff_timedelta.total_seconds 60 1 %} minutes{% else %}later{% endif %} or contact your administrator for help.</p>
+    <a href="{{ request.path }}" class="button">Back to sign in</a>
+</section>
+{% endblock %}

@@ -62,3 +62,6 @@ Added shift and punch cards, camera close controls, compact attendance review fi
 
 ## Modernize bills, company settings and read-only audit history
 Refreshed bill lists, uploads and version details, grouped settings and access forms, and added an admin-only audit viewer with pagination, filters and before/after comparisons. All 30 Django tests passed. Verified light and dark modes at seven Chrome widths from 320 to 1360 px and tested uploads, archiving, restore, audit comparisons and category creation in an isolated database.
+
+## Modernize sign-in, password changes and authenticator setup
+Added an illustrated workspace selector, accessible password reveal controls, dedicated password and lockout screens, and distinct enrollment, verification and verified-session views. Setup supports QR and manual key entry. All 32 Django tests passed. Checked both themes in Chrome at seven widths from 320 to 1360 px using temporary accounts, including enrollment, code reuse rejection and required password changes.

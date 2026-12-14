@@ -165,3 +165,16 @@ document.addEventListener("click", event => {
   toggle.setAttribute("aria-expanded", String(!panel.hidden));
   if (!panel.hidden) panel.querySelector("input:not([type=hidden]),select")?.focus();
 });
+
+document.querySelectorAll(".credential .reveal").forEach(button => {
+  const input = document.getElementById(button.getAttribute("aria-controls"));
+  function reveal(visible) {
+    input.type = visible ? "text" : "password";
+    button.setAttribute("aria-pressed", String(visible));
+    button.title = visible ? "Hide password" : "Show password";
+  }
+  button.hidden = false;
+  reveal(false);
+  button.addEventListener("click", () => reveal(input.type === "password"));
+  window.addEventListener("pagehide", () => reveal(false));
+});

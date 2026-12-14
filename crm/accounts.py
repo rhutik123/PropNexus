@@ -47,8 +47,15 @@ def password(request):
         user.save(update_fields=["change_password"])
         audit(user, user, "Password changed")
         update_session_auth_hash(request, user)
+        messages.success(request, "Password updated.")
         return redirect("home")
-    return render(request, "form.html", {"form": form, "title": "Change password"})
+    form.fields["old_password"].label = "Current password"
+    form.fields["new_password2"].label = "Confirm new password"
+    form.fields["new_password2"].help_text = ""
+    return render(
+        request, "password.html",
+        {"form": form, "auth_step": request.user.change_password},
+    )
 
 
 def mfa(request):
@@ -57,16 +64,29 @@ def mfa(request):
     device = devices.order_by("-confirmed", "id").first()
     if device is None:
         device = devices.create(user=request.user, name="PropNexus", confirmed=False)
+    verified = device.confirmed and request.user.is_verified()
+    error = None
     if request.method == "POST":
         if device.verify_token(request.POST.get("token", "")):
             device.confirmed = True
             device.save()
             verify(request, device)
             return redirect("home")
-        messages.error(request, "Code invalid or throttled. Wait for the next code.")
-    qr = None
+        error = "That code could not be verified. Wait for the next code and try again."
+    qr = setup_key = None
     if not device.confirmed:
         stream = io.BytesIO()
-        segno.make(device.config_url).save(stream, kind="png", scale=5)
+        segno.make(device.config_url).save(stream, kind="png", scale=6)
+        setup_key = base64.b32encode(device.bin_key).decode().rstrip("=")
         qr = base64.b64encode(stream.getvalue()).decode()
-    return render(request, "mfa.html", {"qr": qr})
+    return render(
+        request, "mfa.html",
+        {
+            "qr": qr,
+            "setup_key": setup_key,
+            "verified": verified,
+            "auth_step": device.confirmed and not verified,
+            "digits": device.digits,
+            "error": error,
+        },
+    )
