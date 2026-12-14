@@ -1,0 +1,78 @@
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.sessions.models import Session
+from django.utils import timezone
+from .models import Employee, Project, Site, Tower, Floor, Stage, Policy, Category, Audit
+from .security import snapshot, audit
+
+admin.site.site_header = "Estate / Administration"
+admin.site.site_title = "Estate"
+admin.site.index_title = "Company setup"
+admin.site.has_permission = lambda request: request.user.is_active and request.user.is_superuser
+
+class LoggedAdmin(admin.ModelAdmin):
+    actions = None
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        self_before = snapshot(type(obj).objects.get(pk=obj.pk)) if change else {}
+        form.audit_before = self_before
+        super().save_model(request,obj,form,change)
+
+    def save_related(self,request,form,formsets,change):
+        super().save_related(request,form,formsets,change)
+        obj = form.instance
+        audit(request.user,obj,"Update" if change else "Create",before=form.audit_before)
+        if isinstance(obj,Employee):
+            for session in Session.objects.filter(expire_date__gt=timezone.now()):
+                if session.get_decoded().get("_auth_user_id")==str(obj.pk) and session.session_key!=request.session.session_key:
+                    session.delete()
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and isinstance(obj,(Site,Tower,Floor)):
+            return tuple(field.name for field in obj._meta.fields if field.is_relation)
+        return super().get_readonly_fields(request,obj)
+
+class PolicyInline(admin.StackedInline):
+    model = Policy
+    extra = 0
+    can_delete = False
+    def has_change_permission(self,request,obj=None):
+        return False
+
+@admin.register(Employee)
+class StaffAdmin(LoggedAdmin,UserAdmin):
+    inlines = [PolicyInline]
+    list_display = ("username","email","is_active","sales","accounts","attendance","is_superuser")
+    access = ("Workspace access", {"fields": ("is_superuser","is_active","change_password","sales","accounts",
+        "attendance","projects","sites","team_access","edit_sales","see_prices","manage_holds","see_loans",
+        "edit_bills","company_bills","export")})
+    fieldsets = (UserAdmin.fieldsets[0],UserAdmin.fieldsets[1],access)
+    add_fieldsets = UserAdmin.add_fieldsets + (("Profile",{"fields":("first_name","last_name","email")}),access)
+    filter_horizontal = ("projects","sites")
+
+    def save_model(self, request, obj, form, change):
+        obj.is_staff = obj.is_superuser
+        super().save_model(request,obj,form,change)
+
+@admin.register(Policy)
+class PolicyAdmin(LoggedAdmin):
+    list_display = ("employee","effective","basis","rate","start","end")
+    def has_change_permission(self,request,obj=None):
+        return False
+
+@admin.register(Audit)
+class AuditAdmin(admin.ModelAdmin):
+    list_display = ("at","actor","entity","record","action","reason")
+    list_filter = ("entity","action","actor","at")
+    search_fields = ("record","reason","action")
+    def has_add_permission(self,request):
+        return False
+    def has_delete_permission(self,request,obj=None):
+        return False
+    def has_change_permission(self,request,obj=None):
+        return False
+
+admin.site.register([Project, Site, Tower, Floor, Stage, Category],LoggedAdmin)

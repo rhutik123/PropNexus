@@ -6,3 +6,6 @@
 - Build order: access and project structure, sales and reservations, attendance and payroll, bill storage, reports and verification.
 - Planning assumptions: India time and INR, 18:00 working-day close, configurable working days. Sales holds end on submission and admin review expires at close of the next working day. Sample screen data is for tests only.
 - Open management decisions include payroll formulas, data retention, mandatory documents, sold milestone and deployment infrastructure.
+
+## Add portable data model and access controls
+SQLite migrated. Local admin created. Added versioned policies, account permissions, MFA enrollment, login throttling and database uniqueness for active reservations. Web routes and UI pending.

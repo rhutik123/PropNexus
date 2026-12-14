@@ -1,0 +1,88 @@
+import json
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.serializers.json import DjangoJSONEncoder
+from django.db.models import Q
+from django.shortcuts import redirect
+from django.utils.cache import add_never_cache_headers
+from django_otp.plugins.otp_totp.models import TOTPDevice
+from .models import Audit, Bill, Booking, Flat, Lead, Site
+
+def require(condition):
+    if not condition:
+        raise PermissionDenied
+
+def admin(user):
+    return user.is_superuser
+
+def sites(user):
+    qs = Site.objects.select_related("project")
+    if admin(user):
+        return qs
+    return qs.filter(Q(project__in=user.projects.all()) | Q(pk__in=user.sites.all()))
+
+def leads(user):
+    require(admin(user) or user.sales)
+    qs = Lead.objects.select_related("customer","owner","site__project","stage").filter(site__in=sites(user))
+    return qs if admin(user) or user.team_access else qs.filter(owner=user)
+
+def flats(user):
+    require(admin(user) or user.sales)
+    return Flat.objects.select_related("floor__tower__site__project").filter(floor__tower__site__in=sites(user))
+
+def bookings(user):
+    return Booking.objects.select_related("flat","lead__site__project","lead__customer","lead__owner").filter(lead__in=leads(user))
+
+def bills(user):
+    require(admin(user) or user.accounts)
+    if admin(user):
+        return Bill.objects.all()
+    scope = Q(site__in=sites(user)) | Q(site=None, project__in=user.projects.all())
+    if user.company_bills:
+        scope |= Q(project=None,site=None)
+    return Bill.objects.filter(scope)
+
+def snapshot(obj):
+    fields = {field.attname: getattr(obj,field.attname) for field in obj._meta.concrete_fields
+              if field.name not in ("password","key","extracted","photo","file","last_login")}
+    for field in obj._meta.local_many_to_many:
+        fields[field.name] = list(getattr(obj,field.name).values_list("pk", flat=True))
+    return json.loads(json.dumps(fields,cls=DjangoJSONEncoder))
+
+def audit(actor, obj, action, reason="", before=None):
+    Audit.objects.create(actor=actor,entity=obj._meta.model_name,record=str(obj.pk),
+                         action=action,reason=reason,before=before or {},after=snapshot(obj))
+
+def navigation(request):
+    u = request.user
+    if not u.is_authenticated:
+        return {}
+    return dict(is_admin=admin(u),sales=admin(u) or u.sales,finance=admin(u) or u.accounts,
+                write_sales=admin(u) or (u.sales and u.edit_sales),pricing=admin(u) or u.see_prices,
+                loan_access=admin(u) or u.see_loans,write_bills=admin(u) or u.edit_bills,
+                export_allowed=admin(u) or u.export,can_extend=admin(u) or u.manage_holds)
+
+class AccessMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        u = request.user
+        if not request.path.startswith("/login/"):
+            if not u.is_authenticated:
+                return redirect("login")
+            if request.path != "/logout/":
+                if admin(u) and not u.is_verified() and TOTPDevice.objects.filter(user=u,confirmed=True).exists() and request.path != "/mfa/":
+                    return redirect("mfa")
+                if u.change_password and request.path not in ("/password/","/mfa/"):
+                    return redirect("password")
+                if request.path.startswith("/setup/") and not admin(u):
+                    raise PermissionDenied
+        response = self.get_response(request)
+        add_never_cache_headers(response)
+        response["Permissions-Policy"] = "camera=(self), geolocation=(self), microphone=()"
+        if not request.path.startswith("/setup/"):
+            response["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        return response
