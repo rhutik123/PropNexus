@@ -40,9 +40,11 @@
     {% endif %}
     <div id="saved-panel" hidden>{% include "saved.html" with inline=True %}</div>
     <div class="status-tabs" aria-label="Filter by {{ tab_key }}" role="group">
+        {% block tabs %}
         {% for tab in tabs %}
             <a href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }} <span>{{ tab.count }}</span></a>
         {% endfor %}
+        {% endblock %}
         {% if filtered or active_filters %}<a class="clear" href="{{ request.path }}{% if lead %}?lead={{ lead.pk }}&amp;layout=&amp;max={% endif %}">Clear filters</a>{% endif %}
     </div>
 </section>

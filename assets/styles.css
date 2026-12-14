@@ -590,3 +590,119 @@ h2.with-icon .glyph,.empty-work .glyph {
   .review-filters[open] summary { margin-bottom:.55rem; }
   #bulk-review:has(button:enabled) { top:4rem; }
 }
+
+/* Bills, company settings and the audit trail */
+.add-bill,.file-actions,.editor-actions {
+  display:flex; flex-wrap:wrap; gap:.65rem; align-items:center;
+}
+.add-bill select { max-width:18rem; }
+.add-bill button { flex:none; }
+.bill-list .category { --tone:var(--blue); }
+.bill-list .category::before { display:none; }
+.bill-detail,.settings-grid { align-items:start; }
+.bill-detail .record-info { padding-block:1rem; border-block:1px solid var(--color-rule); }
+.originals,.settings-card,.setup-directory { gap:0; }
+.originals > .heading,.settings-card h2 { margin-bottom:1rem; }
+.file-version { display:grid; gap:1rem; padding-block:1rem; border-top:1px solid var(--color-rule); min-width:0; }
+.file-version p,.setting-link p,.setup-record p { font-size:.82rem; font-weight:400; }
+.file-version pre,.audit-reason { padding:1rem; background:var(--soft); border-radius:.75rem; }
+.file-version pre { margin-top:.65rem; max-height:24rem; overflow:auto; }
+.settings-grid { align-items:stretch; }
+.settings-card .setting-link { flex-wrap:nowrap; padding:.95rem .25rem; }
+.setting-link div { flex:1; }
+.setting-link .glyph { width:1rem; flex:none; color:var(--muted); }
+.setting-link .result-count { font-size:.8rem; }
+.settings-card .button { margin-top:.6rem; }
+.settings-card:nth-child(2) h2 .glyph,.settings-card:nth-child(4) h2 .glyph {
+  color:var(--blue); background:color-mix(in srgb,var(--blue) 12%,transparent);
+}
+.settings-card .empty-work { padding:1.35rem .5rem; }
+.setup-directory { padding-block:.45rem; }
+.setup-record {
+  display:flex; align-items:center; gap:1.25rem; padding-block:.8rem;
+}
+.setup-record + .setup-record { border-top:1px solid var(--color-rule); }
+.setup-record .identity-cell { flex:1; min-width:0; color:var(--color-ink); }
+.setup-record a { min-width:0; }
+[data-state=active] { --tone:var(--color-brand); }
+.editor { width:100%; max-width:58rem; margin:auto; }
+.editor > .heading { margin-bottom:1.2rem; }
+.editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:1rem; }
+.editor-field { min-width:0; display:flex; flex-direction:column; gap:.35rem; }
+.editor-field :is(input:not([type=checkbox]),textarea,select) { width:100%; }
+.editor-field :is(textarea,select,input) { order:1; }
+.editor-field .helptext { order:2; }
+.editor-field .errorlist { order:3; }
+.editor-field.checkbox {
+  display:grid; grid-template-columns:auto 1fr; align-items:center;
+  column-gap:.65rem; padding:.8rem; border-radius:.65rem; background:var(--soft);
+}
+.editor-field.checkbox input { grid-column:1; grid-row:1; }
+.editor-field.checkbox label { grid-column:2; grid-row:1; cursor:pointer; }
+.editor-field.checkbox :is(.helptext,.errorlist) { grid-column:2; }
+.editor-field:has(fieldset),.editor-field.textarea { grid-column:1/-1; }
+.editor-field fieldset { min-width:0; }
+.editor-field legend { font-weight:600; margin-bottom:.5rem; }
+.editor-field fieldset > div:last-child {
+  display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
+}
+.editor-field fieldset label { display:flex; gap:.6rem; align-items:center; padding:.65rem; background:var(--soft); border-radius:.5rem; }
+.editor-field fieldset input { order:0; flex:none; }
+.editor-field:has(:checked).checkbox,.editor-field fieldset label:has(:checked) { background:var(--selected); }
+.editor-actions { justify-content:end; }
+.upload-section input[type=file] {
+  background:var(--soft); padding:1.25rem; border:1px dashed var(--muted);
+}
+.upload-section input::file-selector-button {
+  background:var(--selected); color:var(--color-brand); padding:.55rem .85rem;
+  border-radius:.5rem; cursor:pointer; margin-right:.6rem; font-weight:600;
+}
+.audit-tools .search-tools { align-items:stretch; }
+.audit-tools .applied:empty { display:none; }
+.audit-list .entry,.audit-list .directory-head { grid-template-columns:1.45fr 1fr 1fr 1fr 1.2rem; }
+.audit-list .identity-cell .glyph {
+  color:var(--violet); background:color-mix(in srgb,var(--violet) 12%,transparent);
+}
+.audit-actor { font-weight:600; }
+.diff-head,.diff-row { display:grid; grid-template-columns:1fr 2fr 2fr; gap:1rem; align-items:start; }
+.diff-head { color:var(--muted); font-weight:600; font-size:.82rem; }
+.diff-row { padding-top:.9rem; border-top:1px solid var(--color-rule); }
+.diff-row small { display:none; }
+.diff-row pre { font:inherit; font-size:.88rem; word-break:normal; }
+.diff-row.different > div:last-child { color:var(--color-brand); background:var(--selected); border-radius:.55rem; padding:.65rem; }
+.audit-reason p { white-space:pre-wrap; }
+@media (max-width:60rem) {
+  .editor-field input:not([type=checkbox]),.editor-field select { min-height:44px; }
+  .settings-card > a.button { display:flex; }
+  .setup-record { gap:.85rem; }
+}
+@media (max-width:48rem) {
+  .audit-list .entry { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .audit-list .entry .identity-cell { grid-column:1/-1; }
+  .audit-actor { text-align:right; }
+  .audit-time { grid-column:1/-1; display:flex; gap:.5rem; align-items:center; color:var(--muted); font-size:.82rem; }
+  .audit-time p { margin:0; }
+  .bill-list .bill-date { text-align:right; }
+  .add-bill { display:grid; grid-template-columns:minmax(0,1fr) auto; width:100%; }
+  .add-bill select { max-width:100%; width:100%; }
+  .file-actions > *,.file-actions button { flex:auto; }
+  .file-actions button { width:100%; }
+  .setup-record { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.6rem; }
+  .setup-record a:not(.button) { min-height:44px; display:flex; align-items:center; }
+  .setup-record .button { grid-column:2; justify-self:end; }
+  .setup-record .status-badge { justify-self:end; }
+  .audit-tools .search-tools > a { grid-column:3/-1; }
+  .audit-tools .search-tools:not(:has(a)) button[aria-controls] { grid-column:1/-1; }
+  .diff-head { display:none; }
+  .diff-row { grid-template-columns:minmax(0,1fr); gap:.6rem; }
+  .diff-row small { display:block; font-weight:600; }
+  .pagination .button { padding-inline:.65rem; }
+}
+@media (max-width:40rem) {
+  .editor-grid { grid-template-columns:minmax(0,1fr); }
+  .editor-actions > * { flex:1; }
+  .upload-section input[type=file] { padding:.7rem; font-size:.85rem; }
+  .editor-field.checkbox { min-height:44px; }
+  .settings-card h2 { font-size:1.05rem; }
+}
+.changes:has(#changes-only:checked) .diff-row:not(.different) { display:none; }

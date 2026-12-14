@@ -3,9 +3,11 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 from crm import views as v, documents as d, workforce as w, accounts as a, reports as r
 
-from crm import setup
+from crm import setup, audit_log
 
 urlpatterns = [
+    path("audit/", audit_log.index, name="audit_log"),
+    path("audit/<int:pk>/", audit_log.detail, name="audit_detail"),
     path("settings/", setup.settings_home, name="settings_home"),
     path("settings/unlock/<int:pk>/", setup.unlock, name="unlock"),
     path("settings/<str:module>/", setup.configure, name="configure"),

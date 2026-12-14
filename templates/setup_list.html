@@ -1,9 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="heading"><div><a href="/settings/">Company settings</a><h1>{{ module|title }}</h1></div><a class="button primary" href="0/">Add new</a></div>
-<section class="panel">{% for row in rows %}<div class="item">
-<a href="{{ row.pk }}/">{{ row }}{% if row.is_superuser %} · Administrator{% endif %}</a>
-{% if module == "employees" %}<span>{{ row.is_active|yesno:"Active,Inactive" }}</span><a href="/setup/crm/employee/{{ row.pk }}/password/">Reset password</a>
-{% else %}<span>{{ row.active|yesno:"Active,Inactive" }}</span>{% endif %}
-</div>{% empty %}No records yet.{% endfor %}</section>
+<div class="heading sales-title">
+    <h1>{{ module|title }} <span class="result-count">{{ rows|length }}</span></h1>
+    <a class="button primary" href="0/">{% include "glyph.html" with icon="plus" %}Add new</a>
+</div>
+<section class="panel setup-directory">
+    {% for row in rows %}
+        <div class="setup-record">
+            <a class="identity-cell" href="{{ row.pk }}/">
+                {% if module == "employees" %}
+                    <span class="avatar">{{ row.username|first|upper }}</span>
+                    <div><b>{{ row }}</b><p>{% if row.is_superuser %}Administrator{% else %}{{ row.email }}{% endif %}</p></div>
+                {% else %}
+                    {% if module == "categories" %}{% include "glyph.html" with icon="bills" %}{% else %}{% include "glyph.html" with icon="inventory" %}{% endif %}
+                    <div><b>{{ row }}</b>{% if row.code %}<p>{{ row.code }}</p>{% endif %}</div>
+                {% endif %}
+            </a>
+            {% if module == "employees" %}
+                {% include "status.html" with value=row.is_active|yesno:"Active,Inactive" %}
+                <a href="/setup/crm/employee/{{ row.pk }}/password/">Reset password</a>
+            {% else %}
+                {% include "status.html" with value=row.active|yesno:"Active,Inactive" %}
+            {% endif %}
+            <a class="button" href="{{ row.pk }}/" aria-label="Edit {{ row }}">Edit</a>
+        </div>
+    {% empty %}
+        <div class="empty-work">{% include "glyph.html" with icon="settings_home" %}<b>No records yet.</b></div>
+    {% endfor %}
+</section>
 {% endblock %}

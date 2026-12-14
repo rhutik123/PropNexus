@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading detail-title">
+    <h1>{% include "glyph.html" with icon="audit_log" %}{{ event.action|capfirst }}</h1>
+    <a class="button" href="/audit/{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Back to results</a>
+</div>
+<section class="panel">
+    <dl class="record-info">
+        <div><dt>Event</dt><dd>#{{ event.pk }}</dd></div>
+        <div><dt>Performed by</dt><dd>{{ event.actor|default:"System" }}</dd></div>
+        <div><dt>Record</dt><dd>{{ event.entity|capfirst }} · {{ event.record }}</dd></div>
+        <div><dt>Date and time</dt><dd>{{ event.at|date:"j M Y, g:i:s a" }}</dd></div>
+    </dl>
+    {% if event.reason %}<div class="audit-reason"><b>Reason</b><p>{{ event.reason }}</p></div>{% endif %}
+</section>
+{% if fields %}
+    <section class="panel changes">
+        <div class="heading">
+            <h2>Recorded values</h2>
+            {% if can_compare %}
+                <label><input type="checkbox" id="changes-only" checked> Changes only ({{ differences }})</label>
+            {% endif %}
+        </div>
+        {% if not event.before or not event.after %}<p>A dash means no value was recorded for that field.</p>{% endif %}
+        <div class="diff-head"><span>Field</span><span>Before</span><span>After</span></div>
+        {% for label,name,before,after,changed in fields %}
+            <div class="diff-row{% if changed %} different{% endif %}">
+                <b title="{{ name }}">{{ label }}</b>
+                <div><small>Before</small><pre>{{ before }}</pre></div>
+                <div><small>After</small><pre>{{ after }}</pre></div>
+            </div>
+        {% endfor %}
+    </section>
+{% endif %}
+{% endblock %}

@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.shortcuts import redirect
 from django.contrib.auth.admin import UserAdmin
 from .security import revoke_sessions
 from .models import (
@@ -141,6 +142,13 @@ class PolicyAdmin(LoggedAdmin):
 
 @admin.register(Audit)
 class AuditAdmin(admin.ModelAdmin):
+    def changelist_view(self, request, extra_context=None):
+        # Preserve existing Django admin filter bookmarks.
+        if request.method == "GET" and not request.GET:
+            return redirect("audit_log")
+        return super().changelist_view(request, extra_context)
+
+
     list_display = ("at", "actor", "entity", "record", "action", "reason")
     list_filter = ("entity", "action", "actor", "at")
     search_fields = ("record", "reason", "action")

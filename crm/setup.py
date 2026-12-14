@@ -164,7 +164,7 @@ def settings_home(request):
     return page(
         request,
         "settings",
-        modules=FORMS,
+        totals={key: cls._meta.model.objects.count() for key, cls in FORMS.items()},
         attempts=attempts,
         backup=Employee.objects.filter(is_active=True, is_superuser=True)
         .exclude(pk=request.user.pk)
@@ -229,9 +229,23 @@ def configure(request, module, pk=None):
             revoke_sessions(obj)
         messages.success(request, "Saved " + str(obj))
         return redirect("configure", module)
+    headings = {
+        "username": "Profile", "is_active": "Account and modules",
+        "projects": "Assigned properties", "team_access": "Sales permissions",
+        "edit_bills": "Bills and exports", "approve_bookings": "Approvals and payroll",
+        "password1": "Sign-in credentials", "hold_hours": "Scheduling and bookings",
+        "holidays": "Calendar and required documents", "flat_fields": "Flat specifications",
+    }
+    groups = {}
+    heading = "Details"
+    for field in form:
+        heading = headings.get(field.name, heading)
+        groups.setdefault(heading, []).append(field)
     return page(
         request,
-        "form",
+        "editor",
+        groups=groups,
+        module=module,
         form=form,
         title=("Edit " if pk else "New ") + model._meta.verbose_name,
     )

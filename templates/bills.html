@@ -1,16 +1,47 @@
-{% extends "base.html" %}{% block content %}<div class="heading"><h1>Bill repository</h1>{% if write_bills %}<form class="row" action="/bills/new/"><select name="category" required aria-label="Bill category">{% for c in categories %}<option value="{{ c.pk }}">{{ c }}</option>{% endfor %}</select><button class="primary">Upload bill</button></form>{% endif %}</div>
-{% include "saved.html" %}
-<details class="filters" open>
-    <summary>Search &amp; filters{% if request.GET and not lead or request.GET|length > 1 %} · Applied{% endif %}</summary>
-<form class="row"><input name="q"
-                         placeholder="Vendor, file, project or tag"
-                         value="{{ request.GET.q }}"><select name="category" aria-label="Filter category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.pk }}"
-                                                                                                                                                                                   {% if request.GET.category == c.pk|stringformat:'s' %}selected{% endif %}>{{ c }}</option>{% endfor %}</select><label>From <input type="date" name="from" value="{{ request.GET.from }}"></label><label>To <input type="date" name="to" value="{{ request.GET.to }}"></label><label><input type="checkbox"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                              name="archived"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                              {% if request.GET.archived %}checked{% endif %}> Archived</label><button>Filter</button>
-    {% if request.GET %}
-        <a class="button" href="{{ request.path }}{% if lead %}?lead={{ lead.pk }}{% endif %}">Clear filters</a>
+{% extends "sales_list.html" %}
+{% block action %}
+    {% if write_bills %}
+        {% if categories %}
+            <form class="add-bill" action="/bills/new/">
+                <select name="category" required aria-label="Bill category">
+                    {% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}
+                </select>
+                <button class="primary">{% include "glyph.html" with icon="upload" %}Upload bill</button>
+            </form>
+        {% elif is_admin %}<a class="button" href="/settings/categories/0/">Add bill category</a>
+        {% else %}<p>No active bill categories. Contact an administrator.</p>{% endif %}
     {% endif %}
-</form>
-</details>
-<section class="panel">{% for b in rows %}<a class="item" href="{{ b.pk }}/"><div><b>{{ b.vendor|default:b.category }} · {{ b.reference|default:b.pk }}</b><p>{{ b.project|default:"Company" }} · {{ b.category }}</p></div><span>{{ b.date|default:b.created }}</span></a>{% empty %}No matching bills.{% endfor %}</section>{% endblock %}
+{% endblock %}
+{% block placeholder %}Vendor, file or tag{% endblock %}
+{% block filters %}
+    {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
+    <label>Category
+        <select name="category">
+            <option value="">All categories</option>
+            {% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>From<input type="date" name="from" value="{{ request.GET.from }}"></label>
+    <label>To<input type="date" name="to" value="{{ request.GET.to }}"></label>
+{% endblock %}
+{% block tabs %}
+    <a href="/bills/{% querystring archived=None %}" {% if not archived %}aria-current="page"{% endif %}>Active <span>{% if archived %}{{ other_count }}{% else %}{{ rows|length }}{% endif %}</span></a>
+    <a href="/bills/{% querystring archived='1' %}" {% if archived %}aria-current="page"{% endif %}>Archived <span>{% if archived %}{{ rows|length }}{% else %}{{ other_count }}{% endif %}</span></a>
+{% endblock %}
+{% block results %}
+<section class="panel directory bill-list">
+    <div class="directory-head"><span>Vendor / reference</span><span>Project / site</span><span>Category</span><span>Bill date</span></div>
+    {% for b in rows %}
+        <a class="entry" href="/bills/{{ b.pk }}/">
+            <div class="identity-cell">
+                {% include "glyph.html" with icon="bills" %}
+                <div><b>{{ b.vendor|default:"No vendor" }}</b><p>{{ b.reference|default:b.pk }}</p></div>
+            </div>
+            <div><b>{{ b.project|default:"Company" }}</b>{% if b.site %}<p>{{ b.site.name }}</p>{% endif %}</div>
+            <span class="status-badge category">{{ b.category }}</span>
+            <div class="bill-date">{% if b.date %}{{ b.date|date:"j M Y" }}{% else %}<p>Uploaded</p>{{ b.created|date:"j M Y" }}{% endif %}</div>
+            {% include "glyph.html" with icon="arrow" %}
+        </a>
+    {% endfor %}
+</section>
+{% endblock %}

@@ -157,7 +157,7 @@ def navigation(request):
         "Finance": [("bills", "Bills", access["finance"])],
         "Administration": [
             ("settings_home", "Company settings", admin(u)),
-            ("admin:crm_audit_changelist", "Audit log", admin(u)),
+            ("audit_log", "Audit log", admin(u)),
         ],
     }
     nav_groups = {}

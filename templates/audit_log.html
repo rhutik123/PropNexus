@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading sales-title">
+    <h1>Audit log <span class="result-count">{{ entries.paginator.count }}</span></h1>
+    <p class="with-icon">{% include "glyph.html" with icon="lock" %}Read only</p>
+</div>
+<section class="panel tools audit-tools">
+    <form method="get">
+        {{ filters.non_field_errors }}
+        <div class="search-tools">
+            <div class="search-input">{% include "glyph.html" with icon="search" %}{{ filters.q }}</div>
+            <button class="primary">Search</button>
+            <button type="button" aria-controls="more-filters" aria-expanded="{{ filters.errors|yesno:'true,false' }}">
+                {% include "glyph.html" with icon="settings_home" %}Filters
+            </button>
+            {% if filtered %}<a class="button" href="/audit/">Clear filters</a>{% endif %}
+        </div>
+        <div id="more-filters" {% if not filters.errors %}hidden{% endif %}>
+            {% for field in filters %}{% if field.name != "q" %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endif %}{% endfor %}
+            <button class="primary">Apply filters</button>
+        </div>
+    </form>
+    {% if request.GET.actor or request.GET.entity or request.GET.action or request.GET.start or request.GET.end %}
+        <div class="applied">
+            {% for field in filters %}{% if field.value and field.name != "q" %}<span>{{ field.label }} · {% if field.name == "actor" %}{{ actor_label }}{% else %}{{ field.value }}{% endif %}</span>{% endif %}{% endfor %}
+        </div>
+    {% endif %}
+</section>
+{% if entries %}
+    <section class="panel directory audit-list">
+        <div class="directory-head"><span>Action</span><span>Record</span><span>Performed by</span><span>Date and time</span></div>
+        {% for event in entries %}
+            <a class="entry" href="/audit/{{ event.pk }}/{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+                <div class="identity-cell">
+                    {% include "glyph.html" with icon="audit_log" %}
+                    <div><b>{{ event.action|capfirst }}</b>{% if event.reason %}<p>{{ event.reason|truncatechars:50 }}</p>{% endif %}</div>
+                </div>
+                <div><b>{{ event.entity|capfirst }}</b><p>{{ event.record }}</p></div>
+                <span class="audit-actor">{{ event.actor|default:"System" }}</span>
+                <div class="audit-time">{{ event.at|date:"j M Y" }}<p>{{ event.at|date:"g:i:s a" }}</p></div>
+                {% include "glyph.html" with icon="arrow" %}
+            </a>
+        {% endfor %}
+    </section>
+    {% if entries.has_other_pages %}
+        <div class="heading pagination">
+            {% if entries.has_previous %}<a class="button" href="{% querystring page=entries.previous_page_number %}">Previous</a>{% endif %}
+            <p>Page {{ entries.number }} of {{ entries.paginator.num_pages }}</p>
+            {% if entries.has_next %}<a class="button" href="{% querystring page=entries.next_page_number %}">Next</a>{% endif %}
+        </div>
+    {% endif %}
+{% elif not filters.errors %}
+    <div class="panel no-results">{% include "glyph.html" with icon="audit_log" %}<h2>No matching events</h2>{% if filtered %}<a href="/audit/">Clear filters</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

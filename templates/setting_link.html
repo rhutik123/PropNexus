@@ -1,0 +1,5 @@
+<a class="item setting-link" href="{{ href }}">
+    <div><b>{{ label }}</b>{% if hint %}<p>{{ hint }}</p>{% endif %}</div>
+    {% if count != None %}<span class="result-count">{{ count }}</span>{% endif %}
+    {% include "glyph.html" with icon="arrow" %}
+</a>

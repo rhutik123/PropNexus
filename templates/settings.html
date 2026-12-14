@@ -1,36 +1,52 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="heading"><h1>Company settings</h1><a href="/setup/">Advanced administration</a></div>
-<div class="columns">
-    <section class="panel">
-        <h2>Property structure</h2>
-        <a class="item" href="/settings/projects/">Projects</a>
-        <a class="item" href="/settings/sites/">Sites</a>
-        <a class="item" href="/settings/towers/">Towers</a>
-        <a class="item" href="/settings/floors/">Floors</a>
-        <a class="button" href="/inventory/new/">Add flat</a>
+<div class="heading">
+    <h1>Company settings</h1>
+    <a class="button" href="/setup/">{% include "glyph.html" with icon="settings_home" %}Advanced administration</a>
+</div>
+<div class="columns settings-grid">
+    <section class="panel settings-card">
+        <h2 class="with-icon">{% include "glyph.html" with icon="inventory" %}Property structure</h2>
+        {% include "setting_link.html" with href="/settings/projects/" label="Projects" count=totals.projects %}
+        {% include "setting_link.html" with href="/settings/sites/" label="Sites" count=totals.sites %}
+        {% include "setting_link.html" with href="/settings/towers/" label="Towers" count=totals.towers %}
+        {% include "setting_link.html" with href="/settings/floors/" label="Floors" count=totals.floors %}
+        <a class="button" href="/inventory/new/">{% include "glyph.html" with icon="plus" %}Add flat</a>
     </section>
-    <section class="panel">
-        <h2>Team and business rules</h2>
-        <a class="item" href="/settings/employees/">Employees &amp; access</a>
-        <a class="item" href="/setup/crm/stage/">Sales stages</a>
-        <a class="item" href="/settings/categories/">Bill categories</a>
-        <a class="item" href="/setup/crm/policy/">Payroll policies</a>
+    <section class="panel settings-card">
+        <h2 class="with-icon">{% include "glyph.html" with icon="leads" %}Team and business rules</h2>
+        {% include "setting_link.html" with href="/settings/employees/" label="Employees & access" count=totals.employees %}
+        {% include "setting_link.html" with href="/setup/crm/stage/" label="Sales stages" hint="Enquiry stages and allowed transitions" %}
+        {% include "setting_link.html" with href="/settings/categories/" label="Bill categories" count=totals.categories hint="Custom fields for each type of bill" %}
+        {% include "setting_link.html" with href="/setup/crm/policy/" label="Payroll policies" hint="Shifts, rates and overtime" %}
+    </section>
+    <section class="panel settings-card">
+        <h2 class="with-icon">{% include "glyph.html" with icon="shield" %}Administrator access</h2>
+        {% if enrolled %}
+            {% include "setting_link.html" with href="/mfa/" label="Authenticator" hint="Enabled for your account" %}
+        {% else %}
+            {% include "setting_link.html" with href="/mfa/" label="Set up my authenticator" hint="Add a second sign-in step" %}
+        {% endif %}
+        {% if backup %}
+            {% include "setting_link.html" with href="/setup/crm/employee/" label="Backup administrator" hint="Additional administrator available" %}
+        {% else %}
+            {% include "setting_link.html" with href="/setup/crm/employee/" label="Designate a backup administrator" hint="No other active administrator" %}
+        {% endif %}
+        {% include "setting_link.html" with href="/audit/" label="Audit log" hint="Inspect activity and recorded changes" %}
+    </section>
+    <section class="panel settings-card">
+        <h2 class="with-icon">{% include "glyph.html" with icon="lock" %}Active lockouts <span class="result-count">{{ attempts|length }}</span></h2>
+        {% for attempt in attempts %}
+            <form class="item" method="post" action="/settings/unlock/{{ attempt.pk }}/" data-confirm="Clear this lockout?">
+                {% csrf_token %}
+                <div><b>{% if attempt.dimension == "username" %}User{% else %}IP{% endif %} · {{ attempt.identity }}</b><p>{{ attempt.time }}</p></div>
+                <input name="dimension" type="hidden" value="{{ attempt.dimension }}">
+                <button>Unlock</button>
+            </form>
+        {% empty %}
+            <div class="empty-work">{% include "glyph.html" with icon="shield" %}<b>No active lockouts.</b></div>
+        {% endfor %}
+        {% include "setting_link.html" with href="/setup/axes/accessattempt/" label="All sign-in attempts" %}
     </section>
 </div>
-<div class="columns">
-<section class="panel">
-<h2>Administrator access</h2>
-{% if enrolled %}<p>Authenticator enabled</p>{% else %}<a href="/mfa/">Set up my authenticator</a>{% endif %}
-{% if not backup %}<p>No other active administrator.</p><a href="/setup/crm/employee/">Designate a backup administrator</a>{% else %}<p>Additional administrator available</p>{% endif %}
-<a href="/setup/crm/audit/">Audit history</a>
-</section>
-<section class="panel"><h2>Active lockouts</h2>
-{% for attempt in attempts %}
-<form class="item" method="post" action="/settings/unlock/{{ attempt.pk }}/" data-confirm="Clear this lockout?">{% csrf_token %}
-<span>{% if attempt.dimension == "username" %}User{% else %}IP{% endif %} · {{ attempt.identity }} · {{ attempt.time }}</span><input name="dimension" type="hidden" value="{{ attempt.dimension }}"><button>Unlock</button></form>
-{% empty %}No active lockouts.{% endfor %}
-<a href="/setup/axes/accessattempt/">All sign-in attempts</a></section>
-</div>
-
 {% endblock %}

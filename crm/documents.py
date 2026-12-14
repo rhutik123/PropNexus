@@ -138,6 +138,7 @@ class BillForm(forms.ModelForm):
         model = Bill
         fields = ["project", "site", "vendor", "reference", "date", "tags"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"})}
+        labels = {"date": "Bill date (used for filters)"}
 
     def __init__(self, user, category, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -149,6 +150,8 @@ class BillForm(forms.ModelForm):
             else Project.objects.all()
         )
         self.fields["site"].queryset = sites(user)
+        self.fields["project"].empty_label = "Company-wide" if admin(user) or user.company_bills else "Choose a project"
+        self.fields["site"].empty_label = "No specific site"
         self.custom = custom_fields(self, category.fields, self.instance.metadata)
 
     def clean(self):
@@ -172,7 +175,6 @@ def repository(request):
     rows = (
         bills(request.user)
         .select_related("category", "site", "project")
-        .filter(archived="archived" in request.GET)
     )
     q = request.GET.get("q", "")
     if q:
@@ -192,11 +194,25 @@ def repository(request):
     ):
         if request.GET.get(key):
             rows = rows.filter(**{lookup: request.GET[key]})
+    archived = "archived" in request.GET
+    categories = list(Category.objects.filter(active=True))
+    selected = next((c.name for c in categories if str(c.pk) == request.GET.get("category")), "")
+    active_filters = [
+        (label, value) for label, value in (
+            ("Category", selected), ("From", request.GET.get("from")), ("To", request.GET.get("to"))
+        ) if value
+    ]
+    results = rows.filter(archived=archived).order_by("-created")
     return page(
         request,
         "bills",
-        rows=rows.order_by("-created"),
-        categories=Category.objects.filter(active=True),
+        rows=results,
+        other_count=rows.filter(archived=not archived).count(),
+        archived=archived,
+        categories=categories,
+        filtered=bool(q or active_filters or archived),
+        active_filters=active_filters,
+        tab_key="archive status",
     )
 
 
@@ -227,9 +243,11 @@ def bill_form(request, pk=None):
         return redirect("bill", item.pk)
     return page(
         request,
-        "form",
+        "editor",
         form=form,
         title=category.name + " bill",
+        item=item,
+        category=category,
         upload=True,
         optional=bool(pk),
     )
@@ -237,7 +255,7 @@ def bill_form(request, pk=None):
 
 def bill(request, pk):
     item = get_object_or_404(bills(request.user), pk=pk)
-    return page(request, "bill", item=item, docs=item.document_set.order_by("-created"))
+    return page(request, "bill", item=item, docs=item.document_set.select_related("uploader").order_by("-created"))
 
 
 @require_POST

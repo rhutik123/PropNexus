@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="editor">
+    <div class="heading detail-title">
+        <h1>{% if upload %}{% include "glyph.html" with icon="bills" %}{% else %}{% include "glyph.html" with icon="settings_home" %}{% endif %}{{ title|capfirst }}</h1>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="stack">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% if upload %}
+            <section class="panel">
+                <h2>Bill details</h2>
+                <div class="editor-grid">
+                    {% for field in form %}{% if field.name not in form.custom %}{% include "editor_field.html" %}{% endif %}{% endfor %}
+                </div>
+            </section>
+            {% if form.custom %}
+                <section class="panel">
+                    <h2>{{ category }} fields</h2>
+                    <div class="editor-grid">
+                        {% for field in form %}{% if field.name in form.custom %}{% include "editor_field.html" %}{% endif %}{% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            <section class="panel upload-section">
+                <h2 class="with-icon">{% include "glyph.html" with icon="upload" %}{% if optional %}New version (optional){% else %}Original file{% endif %}</h2>
+                <label>PDF, JPG or PNG · Up to 20 MB
+                    <input type="file" name="file" accept=".jpg,.jpeg,.png,.pdf" {% if not optional %}required{% endif %}>
+                </label>
+                <label><input name="ocr" type="checkbox"> Read text in the background after upload</label>
+            </section>
+        {% else %}
+            {% for heading,fields in groups.items %}
+                <section class="panel">
+                    <h2>{{ heading }}</h2>
+                    <div class="editor-grid">
+                        {% for field in fields %}{% include "editor_field.html" %}{% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+        {% endif %}
+        <div class="editor-actions">
+            <a class="button" href="{% if module %}/settings/{{ module }}/{% elif item.pk %}/bills/{{ item.pk }}/{% else %}/bills/{% endif %}">Cancel</a>
+            <button class="primary">{% if upload and not optional %}Upload bill{% else %}Save changes{% endif %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

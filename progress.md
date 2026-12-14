@@ -59,3 +59,6 @@ Updated Leads, Flat inventory and Bookings with consistent search, scoped status
 
 ## Refresh attendance, daily reviews and payroll for both themes and mobile
 Added shift and punch cards, camera close controls, compact attendance review filters, evidence panels and eligible bulk selection. Added a permission-scoped monthly payroll roster, total breakdown and outstanding-day filter. All 27 Django tests passed. Checked light and dark themes at seven widths from 320 to 1360 px using Chrome and a temporary database, including simulated camera and location capture, single and bulk decisions, and draft calculation.
+
+## Modernize bills, company settings and read-only audit history
+Refreshed bill lists, uploads and version details, grouped settings and access forms, and added an admin-only audit viewer with pagination, filters and before/after comparisons. All 30 Django tests passed. Verified light and dark modes at seven Chrome widths from 320 to 1360 px and tested uploads, archiving, restore, audit comparisons and category creation in an isolated database.

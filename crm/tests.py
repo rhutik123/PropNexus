@@ -203,6 +203,56 @@ class Workflows(TestCase):
         self.assertEqual(self.flat.status, "Available")
         self.assertEqual(Booking.objects.get().state, "Expired")
 
+    def test_audit_log_is_read_only_and_admin_only(self):
+        event = Audit.objects.create(
+            actor=self.sales, action="Update", entity="flat", record="804",
+            before={"status": "Available"}, after={"status": "Booked"},
+        )
+        url = f"/audit/{event.pk}/"
+        for path in ("/audit/", url):
+            self.assertEqual(self.client.get(path).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertRedirects(self.client.get("/setup/crm/audit/"), "/audit/")
+        result = self.client.get("/audit/", {"actor": self.sales.pk, "q": "804"})
+        self.assertContains(result, url)
+        self.assertNotContains(result, "Available")
+        detail = self.client.get(url)
+        self.assertContains(detail, "Available")
+        self.assertContains(detail, "Booked")
+        self.assertEqual(self.client.post(url, {"action": "Other"}).status_code, 405)
+        self.assertEqual(Audit.objects.get(pk=event.pk).action, "Update")
+
+    def test_audit_log_filters_and_pages(self):
+        self.client.force_login(self.admin)
+        Audit.objects.bulk_create([
+            Audit(entity="booking", record=str(i), action="Expired") for i in range(27)
+        ])
+        results = self.client.get("/audit/?actor=system&action=Expired&page=2")
+        self.assertEqual(len(results.context["entries"]), 2)
+        self.assertContains(results, "Page 2 of 2")
+        invalid = self.client.get("/audit/?start=2026-12-05&end=2026-11-05")
+        self.assertContains(invalid, "Choose an end date")
+        self.assertFalse(invalid.context["entries"])
+
+    def test_bill_tabs_keep_access_and_search_scope(self):
+        category = Category.objects.first()
+        for vendor, project, archived in [
+            ("Local", self.project, False), ("Local", self.project, True),
+            ("Private", None, True), ("Other", self.project, True),
+        ]:
+            Bill.objects.create(
+                vendor=vendor, category=category, project=project, archived=archived,
+                site=self.site if project else None,
+            )
+        self.client.force_login(self.account)
+        self.account.company_bills = False
+        self.account.save()
+        response = self.client.get("/bills/?q=Local")
+        self.assertEqual(response.context["other_count"], 1)
+        archived = self.client.get("/bills/?archived=1")
+        self.assertEqual(len(archived.context["rows"]), 2)
+        self.assertNotContains(archived, "Private")
+
     def test_bills(self):
         self.client.force_login(self.account)
         category = Category.objects.first()
