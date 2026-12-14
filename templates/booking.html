@@ -5,7 +5,7 @@
             <p>{{ item.flat.floor }}</p>
             <h1>{{ item.flat.number }} · {{ item.lead.customer.name }}</h1>
         </div>
-        <a href="/leads/{{ item.lead_id }}/">Customer enquiry</a>
+        {% if sales %}<a href="/leads/{{ item.lead_id }}/">Customer enquiry</a>{% endif %}
     </div>
     <div class="columns">
         <section class="panel">
@@ -14,14 +14,14 @@
             <p>{{ item.creator }} · {{ item.created }}</p>{% if item.submitted %}<p>Submitted {{ item.submitted }}</p>{% endif %}<p>{{ item.reason }}</p>{% if item.state != "On hold" %}{{ form.non_field_errors }}{% endif %}
         {% if item.state == "On hold" and is_admin or item.state == "On hold" and write_sales and user.submit_bookings %}<form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<div class="row"><button name="action" value="save">Save draft</button><button class="primary" name="action" value="submit">Submit for approval</button></div></form>
     {% else %}{% if pricing %}<h2>₹{{ item.price }}</h2>{% endif %}<p>{{ item.terms }}</p>{% endif %}
-    {% if is_admin and item.state == "Pending approval" %}<form method="post"
+    {% if can_decide and item.state == "Pending approval" %}<form method="post"
                                                                 data-confirm="Book {{ item.flat.number }} for {{ item.lead.customer.name }}?">{% csrf_token %}<button class="primary" name="action" value="approve">Approve booking</button></form>{% endif %}
-    {% if write_sales %}
+    {% if write_sales or can_decide %}
         <form method="post"
               class="row"
               data-confirm="Confirm this change to the reservation?">
             {% csrf_token %}
-            {% if item.state == "Pending approval" %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason">{% if is_admin %}<button name="action" value="extend">Extend deadline</button><button name="action" value="reject">Reject</button>{% endif %}<button name="action" value="withdraw">Withdraw</button>
+            {% if item.state == "Pending approval" %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason">{% if can_decide %}<button name="action" value="extend">Extend deadline</button><button name="action" value="reject">Reject</button>{% endif %}{% if write_sales %}<button name="action" value="withdraw">Withdraw</button>{% endif %}
     {% elif item.state == "On hold" and can_extend %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason"><button name="action" value="extend">Extend hold</button><button name="action" value="release">Release</button>
     {% elif item.state == "Booked" and is_admin %}<input name="reason" value="{{ request.POST.reason }}" required placeholder="Reason or evidence"><button name="action" value="sold">Mark sold</button><button name="action" value="cancel">Cancel booking</button>{% endif %}</form>{% endif %}</section>
 <section class="panel"><h2>Supporting documents</h2>{% for name in item.flat.site.project.required_documents %}<p>Required · {{ name }}</p>{% endfor %}

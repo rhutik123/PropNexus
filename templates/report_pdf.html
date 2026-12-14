@@ -1,0 +1,12 @@
+<style>
+body {font-family:sans-serif;color:#162f28;font-size:11pt}
+h1 {color:#105440;font-size:24pt;margin-bottom:4pt}
+h2 {color:#11624b;font-size:14pt;margin-top:16pt;page-break-after:avoid}
+p {margin:5pt 0}
+</style>
+<h1>PropNexus</h1>
+<p>Operations report · {{ period.start|default:"Beginning" }} to {{ period.end|default:"Present" }}</p>
+{% for heading,items in sections.items %}
+<h2>{{ heading }}</h2>
+{% for label,value in items %}<p>{{ label }} · <b>{{ value }}</b></p>{% empty %}<p>No records.</p>{% endfor %}
+{% endfor %}

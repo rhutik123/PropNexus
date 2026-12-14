@@ -5,7 +5,7 @@ from django.db.models import Q
 from django.shortcuts import redirect
 from django.utils.cache import add_never_cache_headers
 from django_otp.plugins.otp_totp.models import TOTPDevice
-from .models import Audit, Bill, Booking, Flat, Lead, Site, SavedView
+from .models import Audit, Bill, Booking, Flat, Lead, Site, SavedView, Employee
 
 
 def require(condition):
@@ -39,10 +39,24 @@ def flats(user):
     )
 
 
+def personnel(user,grant):
+    if admin(user):
+        return Employee.objects.all()
+    require(getattr(user,grant))
+    return user.managed_people.exclude(pk=user.pk).filter(is_superuser=False)
+
+def can_decide(user,record):
+    return admin(user) or (user.approve_bookings and record.creator_id!=user.pk and record.lead.owner_id!=user.pk and sites(user).filter(pk=record.lead.site_id).exists())
+
 def bookings(user):
+    scope=Q(lead__in=leads(user)) if admin(user) or user.sales else Q(pk__in=[])
+    require(admin(user) or user.sales or user.approve_bookings)
+    if user.approve_bookings:
+        scope |= Q(lead__site__in=sites(user),state="Pending approval")
+
     return Booking.objects.select_related(
         "flat", "lead__site__project", "lead__customer", "lead__owner"
-    ).filter(lead__in=leads(user))
+    ).filter(scope)
 
 
 def bills(user):
@@ -92,6 +106,9 @@ def navigation(request):
     return dict(
         saved_views=saved,
         is_admin=admin(u),
+        reviewer=admin(u) or u.review_attendance,
+        pay_manager=admin(u) or u.manage_payroll,
+        booking_access=admin(u) or u.sales or u.approve_bookings,
         sales=admin(u) or u.sales,
         finance=admin(u) or u.accounts,
         write_sales=admin(u) or (u.sales and u.edit_sales),

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block content %}<div class="heading"><h1>Payroll</h1><a href="/setup/crm/policy/">Policy versions</a></div>
+{% extends "base.html" %}{% block content %}<div class="heading"><h1>Payroll</h1>{% if is_admin %}<a href="/setup/crm/policy/">Policy versions</a>{% endif %}</div>
 <form class="row"><select name="employee" required aria-label="Employee"><option value="">Employee</option>{% for e in employees %}<option value="{{ e.pk }}" {% if e == employee %}selected{% endif %}>{{ e }}</option>{% endfor %}</select><input name="month" type="month" required value="{{ month|date:'Y-m' }}"><button>View period</button></form>
 {% if employee %}<section class="panel"><h2>{{ employee }} · {{ month|date:"F Y" }}</h2>
     {% if record %}<b>{% if record.final %}Final{% else %}Draft{% endif %} · ₹{{ record.amount }}</b><p>Adjustment ₹{{ record.adjustment }}{% if record.reason %} · {{ record.reason }}{% endif %}</p>{% endif %}

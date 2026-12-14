@@ -106,6 +106,7 @@ class StaffAdmin(LoggedAdmin, UserAdmin):
                 "attendance",
                 "projects",
                 "sites",
+                "approve_bookings","manage_payroll","review_attendance","managed_people",
                 "team_access",
                 "edit_sales",
                 "see_prices",
@@ -126,7 +127,7 @@ class StaffAdmin(LoggedAdmin, UserAdmin):
         ("Profile", {"fields": ("first_name", "last_name", "email")}),
         access,
     )
-    filter_horizontal = ("projects", "sites")
+    filter_horizontal = ("projects", "sites","managed_people")
 
     def save_model(self, request, obj, form, change):
         obj.is_staff = obj.is_superuser

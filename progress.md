@@ -35,3 +35,6 @@ Final local verification
 
 ## Rename CRM to PropNexus and preserve workflow context
 Added light, dark and system modes, matching setup preferences, backwards-compatible backup reads, dedicated attendance login, optional loan labels, and form recovery for review, booking and payroll. Existing 13 tests passed. Backup administrator assignment remains with the owner.
+
+## Add scoped delegation, company settings, flat attributes and audit improvements
+Implemented company configuration, scoped approval and HR access, project holiday pay, audited corrections, lockouts, filtered PDF and CSV reports and optional queued OCR. Tested existing suite against pending migration. Additional regression and browser verification in progress.

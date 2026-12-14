@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><a href="/settings/">Company settings</a><h1>{{ module|title }}</h1></div><a class="button primary" href="0/">Add new</a></div>
+<section class="panel">{% for row in rows %}<div class="item">
+<a href="{{ row.pk }}/">{{ row }}{% if row.is_superuser %} · Administrator{% endif %}</a>
+{% if module == "employees" %}<span>{{ row.is_active|yesno:"Active,Inactive" }}</span><a href="/setup/crm/employee/{{ row.pk }}/password/">Reset password</a>
+{% else %}<span>{{ row.active|yesno:"Active,Inactive" }}</span>{% endif %}
+</div>{% empty %}No records yet.{% endfor %}</section>
+{% endblock %}

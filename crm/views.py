@@ -24,11 +24,11 @@ from .models import (
     Day,
     Payroll,
 )
-from .reservations import expire_due, hold, transition
+from .reservations import expire_due, hold, transition, correct_status
 from .security import (
     admin,
     audit,
-    bookings,
+    bookings,can_decide,
     flats,
     leads,
     require,
@@ -76,6 +76,12 @@ def history(obj):
 def home(request):
     u = request.user
     if not (admin(u) or u.sales):
+        if u.approve_bookings:
+            return redirect("bookings")
+        if u.review_attendance:
+            return redirect("review")
+        if u.manage_payroll:
+            return redirect("payroll")
         return redirect(
             "bills" if u.accounts else "attendance" if u.attendance else "password"
         )
@@ -354,14 +360,20 @@ def edit_flat(request, pk=None):
     require(admin(request.user))
     obj = get_object_or_404(Flat.objects.select_for_update(), pk=pk) if pk else Flat()
     before = snapshot(obj) if pk else {}
-    form = FlatForm(request.POST or None, instance=obj)
+    floor = obj.floor if pk else Floor.objects.filter(pk=request.POST.get("floor") or None).first()
+    form = FlatForm(request.POST or None, instance=obj,floor=floor)
     if pk:
         form.fields["floor"].disabled = True
     if form.is_valid():
         form.save()
         audit(request.user, obj, "Saved", before=before)
         return redirect("flat", obj.pk)
-    return page(request, "form", title="Flat details", form=form)
+    return page(request,"flat_form",form=form)
+
+def flat_fields(request):
+    require(admin(request.user))
+    floor = Floor.objects.filter(pk=request.GET.get("floor") or None).first()
+    return page(request,"flat_fields",form=FlatForm(floor=floor))
 
 
 def flat_detail(request, pk):
@@ -375,14 +387,8 @@ def flat_detail(request, pk):
         require(admin(u))
         with transaction.atomic():
             obj = Flat.objects.select_for_update().get(pk=pk)
-            old = snapshot(obj)
-            reason = request.POST.get("reason", "").strip()
-            if obj.status not in ("Available", "Blocked") or not reason:
-                raise ValidationError("Check availability and enter a reason.")
-            obj.reason = reason
-            obj.status = "Available" if obj.status == "Blocked" else "Blocked"
-            obj.save()
-            audit(u, obj, obj.status, reason, old)
+            correct_status(u,obj,request.POST.get("target"),request.POST.get("reason","").strip(),
+                           request.POST.get("expected"),request.POST.get("booking_id"))
         return redirect("flat", pk)
     return page(
         request,
@@ -436,6 +442,7 @@ def booking(request, pk):
         item=obj,
         form=form,
         events=history(obj),
+        can_decide=can_decide(u,obj),
         docs=obj.document_set.all(),
         errors=form.non_field_errors(),
         loans=loans,

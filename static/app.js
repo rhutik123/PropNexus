@@ -84,3 +84,9 @@ if (form) {
     }
   };
 }
+
+document.addEventListener("submit", event => {
+  if (event.target.matches("[data-export]") && crypto.randomUUID) {
+    event.target.elements.token.value = crypto.randomUUID();
+  }
+});

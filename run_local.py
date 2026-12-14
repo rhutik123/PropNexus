@@ -28,7 +28,19 @@ def maintain():
         threading.Event().wait(60)
 
 
+def process_bills():
+    while True:
+        try:
+            call_command("process_ocr")
+        except Exception:
+            logging.exception("Bill extraction failed")
+        finally:
+            close_old_connections()
+        threading.Event().wait(10)
+
+
 if __name__ == "__main__":
     call_command("migrate", interactive=False)
+    threading.Thread(target=process_bills, daemon=True).start()
     threading.Thread(target=maintain, daemon=True).start()
     call_command("runserver", "127.0.0.1:8000", use_reloader=False)

@@ -19,6 +19,7 @@ def signin(request, role="sales"):
         user = form.get_user()
         if (
             user.is_superuser
+            or (role=="admin" and (user.approve_bookings or user.review_attendance or user.manage_payroll))
             or (role == "accounts" and user.accounts)
             or (role == "sales" and user.sales)
             or (role == "attendance" and user.attendance)

@@ -1,0 +1,146 @@
+from datetime import timedelta
+from axes.models import AccessAttempt
+from django import forms
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.sessions.models import Session
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from django_otp.plugins.otp_totp.models import TOTPDevice
+
+from .models import Employee, Project, Site, Category, Tower, Floor, Audit
+from .security import admin, require, audit, snapshot
+from .views import page
+from .forms import Date
+
+
+class Lines(forms.CharField):
+    def __init__(self,**kwargs):
+        super().__init__(widget=forms.Textarea,required=False,**kwargs)
+
+    def prepare_value(self,value):
+        return chr(10).join(value) if isinstance(value,list) else value
+
+    def clean(self,value):
+        return [s.strip() for s in super().clean(value).splitlines() if s.strip()]
+
+
+class Schema(Lines):
+    def __init__(self):
+        super().__init__(help_text="One field per line. Examples include Facing = East | West, Parking = number and Balcony = boolean. Other types include text, long, date and currency.")
+
+    def prepare_value(self,value):
+        if isinstance(value,dict):
+            return chr(10).join(name+" = "+(" | ".join(kind) if isinstance(kind,list) else kind) for name,kind in value.items())
+        return value
+
+    def clean(self,value):
+        result={}
+        for line in super().clean(value):
+            name,_,kind=line.partition("=")
+            name,kind=name.strip(),kind.strip() or "text"
+            if name in result or not name:
+                raise forms.ValidationError("Each field needs a unique label.")
+            result[name]=[v.strip() for v in kind.split("|")] if "|" in kind else kind
+        return result
+
+
+class ProjectForm(forms.ModelForm):
+    holidays=Lines(help_text="One date per line, YYYY-MM-DD.")
+    required_documents=Lines(help_text="One document name per line.")
+    flat_fields=Schema()
+    class Meta:
+        model=Project
+        fields="__all__"
+        widgets={"start":Date(),"completion":Date()}
+
+
+class CategoryForm(forms.ModelForm):
+    fields=Schema()
+    class Meta:
+        model=Category
+        fields="__all__"
+
+
+class AccessForm(forms.ModelForm):
+    class Meta:
+        model=Employee
+        fields=("username","first_name","last_name","email","is_active","change_password",
+                "sales","accounts","attendance","projects","sites","team_access","edit_sales",
+                "create_leads","see_prices","reserve_flats","manage_holds","submit_bookings",
+                "see_loans","edit_bills","archive_bills","company_bills","export","approve_bookings",
+                "review_attendance","manage_payroll","managed_people")
+        widgets={key:forms.CheckboxSelectMultiple for key in ("projects","sites","managed_people")}
+
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.fields["managed_people"].queryset=Employee.objects.filter(is_superuser=False).exclude(pk=self.instance.pk)
+
+
+class NewEmployee(AccessForm,UserCreationForm):
+    class Meta(AccessForm.Meta):
+        pass
+
+
+FORMS={
+    "projects":ProjectForm,
+    "sites":forms.modelform_factory(Site, fields="__all__"),
+    "towers":forms.modelform_factory(Tower,fields="__all__"),
+    "floors":forms.modelform_factory(Floor,fields="__all__"),
+    "employees":AccessForm,
+    "categories":CategoryForm,
+}
+
+def settings_home(request):
+    require(admin(request.user))
+    attempts=AccessAttempt.objects.filter(attempt_time__gt=timezone.now()-settings.AXES_COOLOFF_TIME,
+        failures_since_start__gte=settings.AXES_FAILURE_LIMIT)
+    return page(request,"settings",modules=FORMS,attempts=attempts,backup=Employee.objects.filter(
+        is_active=True,is_superuser=True).exclude(pk=request.user.pk).exists(),
+        enrolled=TOTPDevice.objects.filter(user=request.user,confirmed=True).exists())
+
+
+@require_POST
+@transaction.atomic
+def unlock(request,pk):
+    require(admin(request.user))
+    attempt=get_object_or_404(AccessAttempt.objects.select_for_update(),pk=pk)
+    Audit.objects.create(actor=request.user,entity="lockout",record=str(pk),action="Unlock",
+        before={"username":attempt.username,"address":attempt.ip_address,"failures":attempt.failures_since_start})
+    attempt.delete()
+    messages.success(request,"Lockout cleared.")
+    return redirect("settings_home")
+
+
+@transaction.atomic
+def configure(request,module,pk=None):
+    require(admin(request.user) and module in FORMS)
+    cls=FORMS[module]
+    model=cls._meta.model
+    if pk is None:
+        return page(request,"setup_list",module=module,rows=model.objects.all().order_by("pk"))
+    obj=get_object_or_404(model.objects.select_for_update(),pk=pk) if pk else model()
+    before=snapshot(obj) if pk else {}
+    if model==Employee:
+        if obj.is_superuser:
+            return redirect("admin:crm_employee_change",pk)
+        if not pk:
+            cls=NewEmployee
+    form=cls(request.POST or None,instance=obj)
+    if pk and model in (Site,Tower,Floor):
+        for field in model._meta.fields:
+            if field.is_relation:
+                form.fields[field.name].disabled=True
+    if form.is_valid():
+        form.save()
+        audit(request.user,obj,"Update" if pk else "Create",before=before)
+        if model==Employee and pk:
+            for session in Session.objects.filter(expire_date__gt=timezone.now()):
+                if session.get_decoded().get("_auth_user_id")==str(obj.pk):
+                    session.delete()
+        messages.success(request,"Saved "+str(obj))
+        return redirect("configure",module)
+    return page(request,"form",form=form,title=("Edit " if pk else "New ")+model._meta.verbose_name)

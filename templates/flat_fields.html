@@ -1,0 +1,2 @@
+{% if form.custom %}<h2>Project attributes</h2>{% endif %}
+{% for field in form %}{% if field.name in form.custom %}{{ field.as_field_group }}{% endif %}{% endfor %}

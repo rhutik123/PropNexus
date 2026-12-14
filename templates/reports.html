@@ -1,9 +1,20 @@
-{% extends "base.html" %}{% block content %}<h1>Reports</h1>
-{% if export_allowed %}<section class="panel"><h2>Export CSV</h2><div class="row">{% if sales %}<a href="/export/leads/">Leads</a><a href="/export/inventory/">Inventory</a><a href="/export/bookings/">Bookings</a>{% endif %}{% if finance %}<a href="/export/bills/">Bills</a>{% endif %}{% if is_admin %}<a href="/export/payroll/">Payroll</a>{% endif %}</div></section>{% endif %}
-<div class="columns">{% if sales %}<section class="panel"><h2>Inventory by project</h2>{% for r in inventory %}<p>{{ r.floor__tower__site__project__name }} · {{ r.status }} · {{ r.total }}</p>{% empty %}No flats.{% endfor %}</section>
-    <section class="panel"><h2>Pipeline by owner</h2>{% for r in pipeline %}<p>{{ r.site__project__name }} · {{ r.owner__username }} · {{ r.stage__name }} · {{ r.total }}</p>{% empty %}No leads.{% endfor %}</section>
-    <section class="panel"><h2>Site visits</h2>{% for r in visits %}<p>{{ r.status }} · {{ r.total }}</p>{% empty %}No visits.{% endfor %}</section>
-    {% if loan_access %}<section class="panel"><h2>Loans</h2>{% for r in loans %}<p>{{ r.status }} · {{ r.total }}</p>{% empty %}No loans.{% endfor %}</section>{% endif %}{% endif %}
-{% if finance %}<section class="panel"><h2>Bill categories</h2>{% for r in categories %}<p>{{ r.project__name|default:"Company" }} · {{ r.category__name }} · {{ r.total }}</p>{% empty %}No bills.{% endfor %}</section>{% endif %}
-{% if is_admin %}<section class="panel"><h2>Attendance today</h2>{% for r in attendance %}<p>{{ r.status }} · {{ r.total }}</p>{% empty %}No records.{% endfor %}</section>
-<section class="panel"><h2>Recent payroll</h2>{% for r in salaries %}<p>{{ r.month }} · {{ r.employee }} · ₹{{ r.amount }} · {{ r.final|yesno:"Final,Draft" }}</p>{% empty %}No periods calculated.{% endfor %}</section>{% endif %}</div>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<h1>Reports</h1>
+<form class="row">{{ period.as_div }}<button class="primary">Apply dates</button><a href="/reports/">All dates</a></form>
+{% if export_allowed and exports %}
+<section class="panel"><h2>Downloads</h2>
+<form class="row" method="post" data-export>{% csrf_token %}
+<input name="token" type="hidden" value="{{ token }}">
+<button class="primary" formaction="/export/pdf/?{{ request.GET.urlencode }}">Summary PDF</button>
+{% for kind in exports %}<button formaction="/export/{{ kind }}/?{{ request.GET.urlencode }}">{{ kind|title }} CSV</button>{% endfor %}
+</form></section>
+{% endif %}
+<div class="columns">
+{% for heading,items in sections.items %}
+<section class="panel"><h2>{{ heading }}</h2>
+{% for label,value in items %}<div class="item"><span>{{ label }}</span><b>{{ value }}</b></div>
+{% empty %}No records.{% endfor %}</section>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><h1>Company settings</h1><a href="/setup/">Advanced administration</a></div>
+<div class="tiles">{% for module in modules %}<a class="panel" href="/settings/{{ module }}/"><h2>{{ module|title }} →</h2></a>{% endfor %}</div>
+<div class="columns">
+<section class="panel">
+<h2>Administrator access</h2>
+{% if enrolled %}<p>Authenticator enabled</p>{% else %}<a href="/mfa/">Set up my authenticator</a>{% endif %}
+{% if not backup %}<p>No other active administrator.</p><a href="/setup/crm/employee/">Designate a backup administrator</a>{% else %}<p>Additional administrator available</p>{% endif %}
+<a href="/setup/crm/audit/">Audit history</a>
+</section>
+<section class="panel"><h2>Active lockouts</h2>
+{% for attempt in attempts %}
+<form class="item" method="post" action="/settings/unlock/{{ attempt.pk }}/" data-confirm="Clear this lockout?">{% csrf_token %}
+<span>{{ attempt.username|default:"IP restriction" }} · {{ attempt.ip_address }} · {{ attempt.attempt_time }}</span><button>Unlock</button></form>
+{% empty %}No active lockouts.{% endfor %}
+<a href="/setup/axes/accessattempt/">All sign-in attempts</a></section>
+</div>
+<div class="row"><a href="/setup/crm/stage/">Sales stages</a><a href="/setup/crm/policy/">Payroll policies</a><a href="/inventory/new/">Add flat</a></div>
+{% endblock %}

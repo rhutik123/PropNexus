@@ -13,8 +13,9 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 from .models import Bill, Category, Document, Flat, Project, Punch
-from .security import admin, audit, bills, bookings, require, sites, snapshot
+from .security import admin, audit, bills, bookings, require, sites, snapshot, personnel
 from .views import page, editable
+from .forms import custom_fields
 
 
 def validate_photo(data, selfie=False):
@@ -75,6 +76,7 @@ def store_file(request, parent, title):
         file=upload,
         uploader=request.user,
         digest=digest,
+        ocr_requested=isinstance(parent,Bill) and bool(request.POST.get("ocr")),
     )
     audit(request.user, document, "Uploaded")
     return document
@@ -103,8 +105,8 @@ def download(request, pk):
 
 
 def evidence(request, pk):
-    require(admin(request.user))
-    punch = get_object_or_404(Punch, pk=pk)
+    allowed = personnel(request.user,"review_attendance")
+    punch = get_object_or_404(Punch, pk=pk,day__employee__in=allowed)
     audit(request.user, punch, "Viewed evidence")
     return FileResponse(punch.photo.open(), content_type="image/jpeg")
 
@@ -145,30 +147,7 @@ class BillForm(forms.ModelForm):
             else Project.objects.all()
         )
         self.fields["site"].queryset = sites(user)
-        self.custom = {}
-        for i, (name, kind) in enumerate(category.fields.items()):
-            key = f"custom_{i}"
-            if isinstance(kind, list):
-                field = forms.ChoiceField(choices=[("", "—")] + [(c, c) for c in kind])
-            elif kind in ("number", "currency"):
-                field = forms.DecimalField(
-                    max_digits=18, decimal_places=2 if kind == "currency" else 6
-                )
-            elif kind == "date":
-                field = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-            elif kind == "boolean":
-                field = forms.ChoiceField(
-                    choices=[("", "—"), ("Yes", "Yes"), ("No", "No")]
-                )
-            else:
-                field = forms.CharField(
-                    widget=forms.Textarea if kind == "long" else forms.TextInput
-                )
-            field.label = name
-            field.required = False
-            field.initial = self.instance.metadata.get(name)
-            self.fields[key] = field
-            self.custom[key] = name
+        self.custom = custom_fields(self,category.fields,self.instance.metadata)
 
     def clean(self):
         data = super().clean()
@@ -264,6 +243,12 @@ def extract(request, pk):
     user = request.user
     require(admin(user) or (user.accounts and user.edit_bills))
     doc = get_object_or_404(Document, pk=pk, bill__in=bills(user))
+    if not extract_document(doc,user):
+        messages.warning(request,"Extraction unavailable. Original saved. Enter the fields manually.")
+    return redirect("bill",doc.bill_id)
+
+
+def extract_document(doc,user):
     try:
         import pymupdf
         from rapidocr import RapidOCR
@@ -293,12 +278,16 @@ def extract(request, pk):
             text = recognize(doc.file.path)
         if not text.strip():
             raise ValueError
-        doc.extracted = text[:30000]
-        doc.save(update_fields=["extracted"])
-        audit(user, doc, "Extracted text")
+        extracted=text[:30000].replace(chr(0),"")
     except Exception:
-        messages.warning(
-            request,
-            "Extraction unavailable. Original saved. Enter the fields manually.",
-        )
-    return redirect("bill", doc.bill_id)
+        extracted=""
+    with transaction.atomic():
+        current=Document.objects.select_for_update().get(pk=doc.pk)
+        if not user and not current.ocr_requested:
+            return False
+        if extracted:
+            current.extracted=extracted
+        current.ocr_requested=False
+        current.save(update_fields=["extracted","ocr_requested"])
+        audit(user,current,"Extracted text" if extracted else "OCR unavailable")
+    return bool(extracted)

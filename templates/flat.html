@@ -6,5 +6,24 @@
         <label>Customer <select name="lead" required><option value="">Choose enquiry</option>{% for l in leads %}<option value="{{ l.pk }}"
                                                                                                                          {% if request.GET.lead == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
         <button class="primary">Place {{ item.site.project.hold_hours }}h hold</button></form>{% endif %}{% endif %}
-{% if is_admin %}<a href="edit/">Edit flat</a>{% if not current %}<form method="post" class="row">{% csrf_token %}<input required name="reason" placeholder="Reason"><button>{% if item.status == "Blocked" %}Unblock{% else %}Block{% endif %}</button></form>{% endif %}{% endif %}</section>
+{% if is_admin %}
+<a href="edit/">Edit flat</a>
+<details>
+<summary>Correct flat status</summary>
+<form method="post" class="stack" data-confirm="Apply this correction and update the linked reservation?">
+{% csrf_token %}
+<input type="hidden" name="expected" value="{{ item.status }}">
+<input type="hidden" name="booking_id" value="{{ current.pk }}">
+{% if current %}<p>Choosing Available or Blocked cancels reservation #{{ current.pk }} for {{ current.lead.customer.name }}.</p>{% endif %}
+<label>Correct status<select name="target" required>
+<option value="">Choose status</option>
+{% if item.status != "Available" %}<option>Available</option>{% endif %}
+{% if item.status != "Blocked" %}<option>Blocked</option>{% endif %}
+{% if item.status == "Pending approval" %}<option>On hold</option>{% endif %}
+{% if item.status == "Sold" %}<option>Booked</option>{% endif %}
+{% if item.status == "Booked" %}<option>Sold</option><option>Pending approval</option>{% endif %}
+</select></label>
+<label>Reason<input name="reason" required></label>
+<button>Apply correction</button>
+</form></details>{% endif %}</section>
 <section class="panel"><h2>Reservation history</h2>{% for b in records %}{% include "reservation_row.html" %}{% empty %}No linked reservations.{% endfor %}</section>{% include "events.html" %}{% endblock %}

@@ -19,11 +19,11 @@
                     <a class="brand" href="/">PropNexus<span>.</span></a>
                     <div class="links">
                         <a href="/">Overview</a>
-                        {% if sales %}<a href="/leads/">Leads</a><a href="/inventory/">Inventory</a><a href="/bookings/">Bookings</a>{% endif %}
+                        {% if sales %}<a href="/leads/">Leads</a><a href="/inventory/">Inventory</a>{% endif %}{% if booking_access %}<a href="/bookings/">Bookings</a>{% endif %}
                         {% if user.attendance or is_admin %}<a href="/attendance/">Attendance</a>{% endif %}
-                        {% if is_admin %}<a href="/review/">Review</a><a href="/payroll/">Payroll</a>{% endif %}
+                        {% if reviewer %}<a href="/review/">Review</a>{% endif %}{% if pay_manager %}<a href="/payroll/">Payroll</a>{% endif %}
                         {% if finance %}<a href="/bills/">Bills</a>{% endif %}<a href="/reports/">Reports</a>
-                    {% if is_admin %}<a href="/setup/">Setup</a>{% endif %}</div>
+                    {% if is_admin %}<a href="/settings/">Setup</a>{% endif %}</div>
                     {% include "theme.html" %}
                     <details class="account"><summary>{{ user.username }}</summary><div class="panel"><a href="/password/">Password</a>{% if is_admin %}<a href="/mfa/">Authenticator</a><a href="/setup/crm/audit/">Audit log</a>{% endif %}<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form></div></details></nav></header>
         {% else %}
