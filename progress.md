@@ -1,0 +1,8 @@
+# CRM implementation log
+
+## 1 · Workspace
+- Initialized a local Git repository for the Django, HTMX and Tailwind application.
+- Target SQLite locally with a DATABASE_URL option for PostgreSQL. Keep credentials, database, uploads and backups outside Git.
+- Build order: access and project structure, sales and reservations, attendance and payroll, bill storage, reports and verification.
+- Planning assumptions: India time and INR, 18:00 working-day close, configurable working days. Sales holds end on submission and admin review expires at close of the next working day. Sample screen data is for tests only.
+- Open management decisions include payroll formulas, data retention, mandatory documents, sold milestone and deployment infrastructure.

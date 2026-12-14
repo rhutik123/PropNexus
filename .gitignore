@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.sqlite3*
+.env*
+.secret*
+private/
+staticfiles/
+node_modules/
+backups/
+*.log
+.tmp/
+*.pyc
