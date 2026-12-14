@@ -1,4 +1,7 @@
 {% extends "base.html" %}{% block content %}<div class="heading"><div><h1>Flat inventory</h1>{% if lead %}<p>Matching for {{ lead }}</p>{% endif %}</div>{% if is_admin %}<a class="button primary" href="/inventory/new/">Add flat</a>{% endif %}</div>
+{% include "saved.html" %}
+<details class="filters" open>
+    <summary>Search &amp; filters{% if request.GET and not lead or request.GET|length > 1 %} · Applied{% endif %}</summary>
 <form class="row"
       hx-get="/inventory/"
       hx-target="main"
@@ -20,7 +23,12 @@
                                               value="{{ filters.max|default:'' }}"
                                               placeholder="Max price">
     {% endif %}
-    <select name="status" aria-label="Availability"><option value="">All statuses</option>{% for value,label in states %}<option {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Filter</button></form>
+    <select name="status" aria-label="Availability"><option value="">All statuses</option>{% for value,label in states %}<option {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Filter</button>
+    {% if request.GET %}
+        <a class="button" href="{{ request.path }}{% if lead %}?lead={{ lead.pk }}{% endif %}">Clear filters</a>
+    {% endif %}
+</form>
+</details>
 <div id="results" class="tiles">{% for f in rows %}<a class="panel"
                                                       href="/inventory/{{ f.pk }}/{% if lead %}?lead={{ lead.pk }}{% endif %}"><p>{{ f.floor }}</p><div class="heading"><h2>{{ f.number }}</h2><span class="pill">{{ f.status }}</span></div><p>{{ f.layout }} · {{ f.area }} {{ f.unit }}</p>{% if pricing %}<b>₹{{ f.price }}</b>{% endif %}</a>{% empty %}<p>No matching flats.</p>{% endfor %}</div>
 {% if is_admin %}<details class="panel"><summary>Bulk import</summary><p>CSV headers in order</p><code>project,site,tower,floor,number,layout,area,base_price,price</code><p>Use the project code and site, tower and floor names.</p><form method="post"

@@ -44,3 +44,6 @@ Implemented company configuration, scoped approval and HR access, project holida
 
 ## Soften dark mode and group role-aware navigation by task
 Added a charcoal theme, grouped sidebar with section highlights and parent links, clearer settings and account menus. Verified with 22 Django tests and isolated Chrome checks for the dashboard, account dismissal, settings navigation and theme switching.
+
+## Adapt navigation, filters and CRM forms to mobile screens
+Added a modal drawer, touch-friendly actions, responsive dashboard cards and collapsible filters. Clearing inventory filters preserves the selected lead. Checked 18 screens across six Chrome viewport widths from 320 to 1360 px with an isolated database, including detail navigation and HTMX searches. All 22 Django tests passed.

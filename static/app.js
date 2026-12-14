@@ -103,3 +103,38 @@ if (accountMenu) {
     }
   });
 }
+
+const drawer = document.getElementById("menu");
+if (drawer) {
+  const compact = matchMedia("(max-width: 60rem)");
+  const sidebar = document.getElementById("sidebar");
+  const header = document.querySelector("header");
+  const opener = document.getElementById("open-menu");
+  function arrangeNavigation() {
+    if (compact.matches) {
+      drawer.append(sidebar);
+    } else {
+      drawer.close();
+      header.before(sidebar);
+    }
+    arrangeFilters();
+  }
+  function arrangeFilters() {
+    document.querySelectorAll("details.filters").forEach(filters => {
+      filters.open = !compact.matches;
+    });
+  }
+  arrangeNavigation();
+  compact.addEventListener("change", arrangeNavigation);
+  document.addEventListener("htmx:afterSwap", arrangeFilters);
+  opener.onclick = () => {
+    drawer.showModal();
+    sidebar.querySelector("[aria-current]")?.scrollIntoView({block: "nearest"});
+  };
+  document.getElementById("close-menu").onclick = () => drawer.close();
+  drawer.addEventListener("click", event => {
+    if (event.target.closest("a") || event.clientX > drawer.getBoundingClientRect().right) {
+      drawer.close();
+    }
+  });
+}
